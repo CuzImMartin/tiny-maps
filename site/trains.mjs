@@ -8,7 +8,7 @@
 // grey roof.
 
 export function define(K) {
-  const { MT, rgb, shape, both, part, body, box, bogie, pantograph, joint, sideSign, tank } = K;
+  const { MT, rgb, shape, both, part, body, box, bar, bogie, pantograph, joint, sideSign, tank, post, pod, buffers } = K;
   const T = {};
   // between two cars the gangway's bellows; between a locomotive and its first car the buffers and coupling
   const GANG = shape("rlGang", (G) => joint(G, 0.6, 2.3, 1.0, 3.7));
@@ -19,21 +19,48 @@ export function define(K) {
   // a car (o.len, o.w, o.H roof, o.zb bottom of the side, o.r shoulder, o.strips, o.doors, o.front / o.back noses,
   // o.roof boxes [a0, a1, half width, height], o.panto [a ...], o.bogies [a ...] with o.base axle distance and o.wr
   // wheel radius, o.sign the side display [a0, a1, z0, z1], o.skirt the dark skirt's top under the floor)
+  // The gear on the roof: each o.roof box a housing with leaning sides, a grille over its fans on top where it is
+  // 20 cm high or more (an air unit, a cooler), a plain lid where lower (a hatch); one given its own material stays
+  // a box. A locomotive (a cab at each end) carries its buffers, hook and snowplough at both ends, and of its two
+  // pantographs the rear one is up and the front one folded down, the roof line on its insulators between them, as
+  // it runs under 15 kV (the shape is one for both ways: pushing its train, the raised one leads). o.pantoDown: more
+  // folded ones; o.busbar [a0, a1]: a roof line; o.coupler: the automatic coupler in a unit's nose
   const car = (name, o) => both(name, (G) => {
     body(G, { len: o.len, w: o.w, H: o.H, zb: o.zb, r: o.r ?? 0.42, camber: o.camber ?? 0.06, roof: MT.ROOF, shoulder: o.shoulder ?? MT.PAINT, strips: o.strips,
       doors: o.doors || [], pitch: o.pitch ?? 1.8, overDoor: o.overDoor ?? MT.PAINT, front: o.front ?? null, back: o.back ?? null, endMat: MT.DARK, arc: 3 });
-    for (const [a0, a1, hw, h, m] of o.roof || []) box(G, a0, a1, -hw, hw, o.H - 0.03, o.H + h, m ?? MT.METAL);
+    for (const [a0, a1, hw, h, m] of o.roof || []) {
+      if (m != null) box(G, a0, a1, -hw, hw, o.H - 0.03, o.H + h, m);
+      else pod(G, a0, a1, hw, o.H - 0.03, o.H + h, MT.METAL, h >= 0.2 ? MT.VENT : MT.METAL);
+    }
     if (o.sign) sideSign(G, ...o.sign, o.w / 2);
     for (const [a0, a1, s, z, r] of o.tanks || []) tank(G, a0, a1, s, z, r, MT.METAL);
     // the equipment under the floor between the bogies, set in from the side
     if (o.under) box(G, o.under[0], o.under[1], -o.w / 2 + 0.3, o.w / 2 - 0.3, o.under[2] ?? 0.5, o.zb + 0.02, MT.DARK, "b");
   }, (G) => {
     for (const a of o.bogies || []) bogie(G, a, o.base ?? 2.5, o.wr ?? 0.46, o.zb, 2.4);
-    for (const a of o.panto || []) pantograph(G, a, o.H + (o.pantoZ ?? 0.05), o.up ?? 1.7);
+    const lok = !!(o.front && o.back), pz = o.H + (o.pantoZ ?? 0.05), two = lok && o.panto?.length === 2;
+    const up = two ? [Math.min(...o.panto)] : o.panto || [], down = [...(two ? [Math.max(...o.panto)] : []), ...(o.pantoDown || [])];
+    for (const a of up) pantograph(G, a, pz, o.up ?? 1.7);
+    for (const a of down) pantograph(G, a, pz, 0.22);
+    const line = o.busbar ?? (two ? [up[0] + 1.3, down[0] - 1.3] : null);
+    if (line) {
+      const [b0, b1, bs = 0] = line, n = Math.max(2, Math.round((b1 - b0) / 2.8) + 1);
+      for (let i = 0; i < n; i++) post(G, b0 + ((b1 - b0) * i) / (n - 1), bs, pz - 0.02, pz + 0.22, 0.06, MT.INSUL);
+      bar(G, [b0 - 0.6, bs, pz + 0.25], [b1 + 0.6, bs, pz + 0.25], 0.05, MT.COPPER);
+    }
+    // (how far the face stands back at a height under the waist: the chin, as body() shapes a nose)
+    const back = (N, z) => { const low = z < N.zw ? (N.zw - z) / (N.zw - o.zb) : 0; return (N.chin || 0) * low * low; };
+    if (lok) { buffers(G, o.len - back(o.front, 1.06), 1, o.w / 2, { plow: o.plow }); buffers(G, back(o.back, 1.06), -1, o.w / 2, { plow: o.plow }); }
+    if (o.coupler && o.front) {
+      const a = o.len - back(o.front, 1.0);
+      box(G, a - 0.15, a + 0.28, -0.12, 0.12, 0.9, 1.13, MT.DARK, "");
+      box(G, a + 0.28, a + 0.34, -0.17, 0.17, 0.86, 1.17, MT.STEEL, "");
+    }
   });
   // a nose: o.len how far it reaches from the full section, plan how much narrower at the front, drop and rake the
   // windscreen's slope, zw its waist (below it upright); items on its face [s0, s1, z0, z1, material, out]
-  const nose = (o) => ({ pow: 2, curve: 1.3, mats: { [MT.WIN]: MT.GLASS }, cap: {}, ...o });
+  // (round: its corners rounded in plan, see body(): 30 cm unless a nose gives its own, less on a short one)
+  const nose = (o) => ({ pow: 2, curve: 1.3, round: 0.3, mats: { [MT.WIN]: MT.GLASS }, cap: {}, ...o });
   const L = (h) => rgb(h);
   // the liveries: Cityjet white with ÖBB red below the black window band and silver-grey doors; the Railjet wine red
   // over a black window band, a thin bright red line and a dark grey lower body on a light grey sill; the Nightjet
@@ -59,7 +86,7 @@ export function define(K) {
     items: [[-1.02, 1.02, 1.42, 3.2, MT.GLASS, 0.012], [-0.8, 0.8, 2.98, 3.18, MT.SIGN, 0.03], [0.74, 1.12, 1.06, 1.2, MT.LAMP, 0.02], [-0.32, 0.32, 3.36, 3.48, MT.LAMP, 0.02], [-1.2, 1.2, 0.42, 0.78, MT.MASK, 0.05]] });
   const DML_END = 24.3, DML_MID = 25.4;   // (over couplers less the gangway's gap)
   const dmlDoor = (a) => door(a, 1.5, 0.62, 2.62, MT.DOORL);
-  const dmlEnd = (name, doors, panto) => car(name, { ...DML, len: DML_END, strips: dmlStrips, front: DML_NOSE, doors: doors.map((d) => dmlDoor(DML_END - d)),
+  const dmlEnd = (name, doors, panto) => car(name, { ...DML, len: DML_END, coupler: true, strips: dmlStrips, front: DML_NOSE, doors: doors.map((d) => dmlDoor(DML_END - d)),
     sign: [DML_END - 6.6, DML_END - 5.1, 2.8, 3.02], roof: [[DML_END - 4.6, DML_END - 1.4, 0.95, 0.27], [2.0, 6.0, 0.9, 0.3], [9.0, 13.5, 0.85, 0.28]],
     bogies: [DML_END - 4.5, DML_END - 20.8], panto: panto ? [2.5] : [], under: [DML_END - 18.5, DML_END - 7.0, 0.55] });
   const dmlMid = (name, doors) => car(name, { ...DML, len: DML_MID, strips: dmlStrips, doors: doors.map(dmlDoor), roof: [[2.0, 6.5, 0.9, 0.3], [DML_MID - 6.5, DML_MID - 2.0, 0.9, 0.3]],
@@ -90,7 +117,7 @@ export function define(K) {
     items: [[-1.05, 1.05, 1.32, 3.02, MT.GLASS, 0.012], [-0.78, 0.78, 2.82, 3.0, MT.SIGN, 0.03], [0.76, 1.14, 0.98, 1.12, MT.LAMP, 0.02], [-1.2, 1.2, 0.42, 0.74, MT.MASK, 0.05]] });
   const TAL_END = 18.53, TAL_MID = 14.45;
   const talDoor = (a) => door(a, 1.3, 0.6, 2.6, MT.DOORL);
-  const talEnd = (name, panto) => car(name, { ...TAL, len: TAL_END, strips: talStrips, front: TAL_NOSE, doors: [talDoor(6.5)], sign: [TAL_END - 5.2, TAL_END - 3.8, 2.66, 2.88],
+  const talEnd = (name, panto) => car(name, { ...TAL, len: TAL_END, coupler: true, strips: talStrips, front: TAL_NOSE, doors: [talDoor(6.5)], sign: [TAL_END - 5.2, TAL_END - 3.8, 2.66, 2.88],
     roof: [[TAL_END - 4.2, TAL_END - 1.4, 0.9, 0.26], [4.0, 8.5, 0.85, 0.3]], bogies: [TAL_END - 2.9, 0], panto: panto ? [2.6] : [], base: 2.4 });
   const TAL_M = car("rlTalM", { ...TAL, len: TAL_MID, strips: talStrips, doors: [talDoor(4.5), talDoor(TAL_MID - 4.5)], roof: [[5.6, 8.8, 0.9, 0.34]], bogies: [0, TAL_MID], base: 2.4 });
   const TAL_E1 = talEnd("rlTal1", true), TAL_E2 = talEnd("rlTal2", false);
@@ -107,7 +134,7 @@ export function define(K) {
     mats: { [MT.WIN]: MT.GLASS }, cap: { [MT.PAINT]: MT.MASK, [MT.WIN]: MT.GLASS },
     items: [[-1.0, 1.0, 1.35, 3.0, MT.GLASS, 0.012], [-0.75, 0.75, 2.82, 3.0, MT.SIGN, 0.03], [0.72, 1.1, 1.0, 1.14, MT.LAMP, 0.02], [-1.15, 1.15, 0.42, 0.74, MT.MASK, 0.05]] });
   const DC_LEN = 20.7;
-  const DC_E = car("rlDc", { ...DC, len: DC_LEN, strips: talStrips, front: DC_NOSE, doors: [door(10.2, 1.3, 0.58, 2.58, MT.DOORL)], sign: [DC_LEN - 5.0, DC_LEN - 3.6, 2.66, 2.88],
+  const DC_E = car("rlDc", { ...DC, len: DC_LEN, coupler: true, strips: talStrips, front: DC_NOSE, doors: [door(10.2, 1.3, 0.58, 2.58, MT.DOORL)], sign: [DC_LEN - 5.0, DC_LEN - 3.6, 2.66, 2.88],
     roof: [[3.0, 7.5, 0.95, 0.42], [12.0, 15.5, 0.8, 0.3]], tanks: [[2.0, 2.6, 0.55, DC.H + 0.3, 0.12]], bogies: [DC_LEN - 2.8, 0], base: 2.3, under: [3.5, 8.5, 0.5] });
   T.DC = { kind: "rail", label: "Desiro Classic 5022 (diesel)", w: DC.w, h: DC.H + 0.7, parts: unit([[DC_E, DC_LEN, { axle: 0.07, gap: 0.3, joint: null }], [DC_E, DC_LEN, { axle: 0.07, joint: GANG_LOW }]], true, true, 0), ...CJL };
 
@@ -137,7 +164,7 @@ export function define(K) {
   const rjDoor = (a) => door(a, 0.85, 1.25, 3.2, MT.DOOR);
   const rjCar = (name, len, doors, o = {}) => car(name, { ...RJ, len, strips: rjStrips, doors: doors.map(rjDoor), roof: [[2.5, 5.0, 0.8, 0.22], [len - 5.0, len - 2.5, 0.8, 0.22]],
     bogies: [len / 2 - 9.5, len / 2 + 9.5], base: 2.5, under: [7.0, len - 7.0, 0.55], ...o });
-  const RJ_CAB_NOSE = nose({ len: 1.6, plan: 0.16, drop: 0.2, rake: 0.85, zw: 1.9, mats: { [MT.WIN]: MT.GLASS, [MT.REDL]: MT.REDL }, cap: { [MT.PAINT]: MT.PAINT },
+  const RJ_CAB_NOSE = nose({ len: 1.6, plan: 0.16, drop: 0.2, rake: 1.0, zw: 1.9, chin: 0.2, curve: 1.15, mats: { [MT.WIN]: MT.GLASS, [MT.REDL]: MT.REDL }, cap: { [MT.PAINT]: MT.PAINT },
     items: [[-1.04, 1.04, 2.5, 3.5, MT.GLASS, 0.012], [-0.7, 0.7, 3.55, 3.72, MT.SIGN, 0.03], [0.78, 1.15, 1.48, 1.62, MT.LAMP, 0.02], [-1.15, 1.15, 1.0, 1.4, MT.MASK, 0.08]] });
   const NG_CAB_NOSE = nose({ len: 2.2, plan: 0.22, drop: 0.28, rake: 1.25, zw: 1.75, chin: 0.2, mats: { [MT.WIN]: MT.GLASS, [MT.REDL]: MT.REDL }, cap: { [MT.PAINT]: MT.PAINT },
     items: [[-1.06, 1.06, 2.4, 3.42, MT.GLASS, 0.012], [-0.7, 0.7, 3.5, 3.66, MT.SIGN, 0.03], [0.8, 1.16, 1.45, 1.6, MT.LAMP, 0.02], [-1.2, 1.2, 1.0, 1.4, MT.MASK, 0.08]] });
@@ -147,7 +174,9 @@ export function define(K) {
   const NG_CAB = rjCar("rlNgCab", 26.2, [1.9, 20.4], { front: NG_CAB_NOSE, sign: [21.8, 23.4, 3.05, 3.25] });
   // (a train with its locomotive in front, or pushed by it with the cab car in front: by the trip, see railTypes)
   const lokFirst = (lok, lokLen, cars) => [part(lok, lokLen, { sign: false, gap: 0.9, axle: 0.24 }), ...cars.map(([m, len, o = {}], i) => part(m, len, { gap: i === cars.length - 1 ? 0 : 0.6, axle: 0.14, ...o, joint: i ? (o.joint ?? GANG) : BUFFER }))];
-  const cabFirst = (lok, lokLen, cars) => lokFirst(lok, lokLen, cars.slice().reverse()).reverse().map((p, i, a) => ({ ...p, rev: !p.rev, gap: i === a.length - 1 ? 0 : a[i + 1].gap, joint: i === 0 ? null : a[i - 1].joint }));
+  // (cabFirst: the same train the other way round, so its cab car leads and the locomotive pushes at the back, next
+  // to the end car as in lokFirst)
+  const cabFirst = (lok, lokLen, cars) => lokFirst(lok, lokLen, cars).reverse().map((p, i, a) => ({ ...p, rev: !p.rev, gap: i === a.length - 1 ? 0 : a[i + 1].gap, joint: i === 0 ? null : a[i - 1].joint }));
   const rjCars = (cab, n) => [[RJ_END, 25.85], ...Array.from({ length: n }, () => [RJ_M, 25.9]), [cab, cab === RJ_CAB ? 26.25 : 26.2, { rev: true, sign: true }]];
   T.RJ = { kind: "rail", label: "Railjet (Taurus and 7 cars)", w: RJ.w, h: RJ.H + 0.5, parts: lokFirst(TAURUS_RJ, 19.0, rjCars(RJ_CAB, 5)), ...RJL };
   T.RJp = { ...T.RJ, label: "Railjet, cab car in front", parts: cabFirst(TAURUS_RJ, 19.0, rjCars(RJ_CAB, 5)) };
