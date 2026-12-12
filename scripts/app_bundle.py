@@ -64,7 +64,9 @@ NOT_ASKED = {"maps.nenaj.at", "world.nenaj.at", "cache.local", "static.cloudflar
              # asking for themselves could not keep. Only api.nenaj.at asks it, for everyone together; worker.js on the
              # phone asks it never: the layer refuses a host that is not on the list, and worker.js takes that as no
              # answer)
-             "nominatim.openstreetmap.org"}
+             "nominatim.openstreetmap.org",
+             # (prod.cuzimmartin.dev: queried only through api.nenaj.at / Worker so visitor IPs never leave our servers)
+             "prod.cuzimmartin.dev"}
 # The app's own name towards those services. Not "tiny-maps-app/...": data.wien.gv.at answers every user agent that
 # begins with "tiny" with an empty error 500 (seen on 2026-12-04), so the roadworks would never load in the apps.
 USER_AGENT = "nenaj-maps-app/1.0 (+https://github.com/marselnenaj/tiny-maps)"

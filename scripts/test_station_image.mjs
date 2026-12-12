@@ -33,8 +33,10 @@ const [a, b] = await Promise.all([hbf(), hbf()]);
 assert.deepEqual(a, b);
 assert.deepEqual(await hbf(), a);
 assert.equal(asked.length, 1, "two taps and a return share one request");
-const { pathname, searchParams: q } = asked[0];
-assert.equal(pathname, "/api/stations/image");
+const { origin, pathname, searchParams: q } = asked[0];
+assert.equal(origin, "https://api.nenaj.at");
+assert.equal(pathname, "/api/gtfs");
+assert.equal(q.get("e"), "station-image");
 assert.equal(q.get("q"), "Wien Hbf");
 assert.equal(+q.get("lat"), 48.185);
 assert.equal(+q.get("lng"), 16.37778);
@@ -52,7 +54,9 @@ for (const change of [
   { copyright: { ...copyright, photographerName: "" } },
   { copyright: { ...copyright, attribution: "" } },
   { copyright: { ...copyright, sourcePageUrl: "javascript:alert(1)" } },
+  { copyright: { ...copyright, sourcePageUrl: "https://evil.example/File:Wien.jpg" } },
   { copyright: { ...copyright, licenseUrl: "javascript:alert(1)" } },
+  { copyright: { ...copyright, licenseUrl: "https://evil.example/license" } },
 ]) {
   body = { success: true, data: { ...data, ...change } };
   assert.equal(await hbf(lat += 0.001), null, JSON.stringify(change));

@@ -7,7 +7,8 @@ What the apps do, as the code has it (docs/apps.md):
 - The app talks to my own servers (behind Cloudflare) for live data and updates:
   - `api.nenaj.at`: routes (including iOS re-routing while the screen is locked), address search, reverse geocoding,
     Wiener Linien departures, transit trips, disruptions and live times (including background ride-along polling every
-    30 s), WienMobil Rad bikes, Stadt Wien roadworks, GeoSphere weather warnings, eHYD river levels, OpenHolidays, and
+    30 s), WienMobil Rad bikes, Stadt Wien roadworks, GeoSphere weather warnings, eHYD river levels, OpenHolidays,
+    worldwide GTFS/GBFS and station photo lookups (`prod.cuzimmartin.dev`, relay-only), and
     Google Takeout address lookups. The server asks the open upstream services for everyone together, never passing on
     the user's IP address; it keeps no logs of IP addresses, search text or coordinates (only an in-memory daily keyed
     hash for rate limiting).
@@ -17,8 +18,8 @@ What the apps do, as the code has it (docs/apps.md):
     plus speech recognition models, additional voices and offline map packs only when the user asks for them.
 - The phone asks these services directly over https (each sees the device's IP address):
   - OpenFreeMap (`tiles.openfreemap.org`): vector map tiles and fonts (preloaded when idle).
-  - Opening a railway or metro station's card sends the station's name and coordinates to `prod.cuzimmartin.dev`.
-    Photos load directly from Wikimedia Commons or railway-stations.org.
+  - Station photos: when a railway or metro station's card has a matching photo (looked up via `api.nenaj.at`), the
+    image itself loads directly from Wikimedia Commons or railway-stations.org (without cookies or referrer).
   - Aerial, satellite and terrain tile servers when the user selects the Miniature or Realistic look (`basemap.at`,
     `mapsneu.wien.gv.at`, NASA GIBS, EOX, open regional aerial services, AWS Terrain Tiles while flying along).
   - Helsinki HSL (`wss://mqtt.hsl.fi`) when viewing Helsinki with transit on; Entur (`api.entur.io`) and TfL
@@ -26,7 +27,7 @@ What the apps do, as the code has it (docs/apps.md):
   - OpenStreetMap Notes (`api.openstreetmap.org`) only when the user submits "Something wrong?".
   - Fallback only while `api.nenaj.at` cannot be reached: `www.wienerlinien.at`, `routing.openstreetmap.de`,
     `valhalla1.openstreetmap.de`, `photon.komoot.io`, `gbfs.nextbike.net`, `data.wien.gv.at`, `warnungen.zamg.at`,
-    `gis.lfrz.gv.at`, `openholidaysapi.org` (never Nominatim from the app; Google Takeout lookups are relay-only).
+    `gis.lfrz.gv.at`, `openholidaysapi.org` (never Nominatim or `prod.cuzimmartin.dev` from the app; Google Takeout lookups are relay-only).
 - The location is used on the phone; it leaves the phone only as the start of a route the person asks for (and rounded
   to ~1 km for destinations > 8 km away to name the destination's town). While riding along or navigating with the
   screen locked it is used in the background on the phone (re-routing sends the current coordinates to `api.nenaj.at`).

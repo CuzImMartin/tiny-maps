@@ -1,12 +1,64 @@
-// Worldwide GTFS & GBFS live client and station pictures (prod.cuzimmartin.dev/api):
-// Provides on-demand global station departures, bike/e-scooter/moped rentals, viewport live transit vehicles,
-// and worldwide transit journey routing outside Austria (or where no local high-detail timetable exists).
-// In-memory TTL caching and in-flight deduplication. Live queries can retry after a transient 404/502/503 during
-// a rolling deploy. A 404 for a picture means there is none to show.
+// Worldwide GTFS & GBFS live client and station pictures, routed exclusively through our own API relay
+// (api.nenaj.at primary, Cloudflare Worker /api/gtfs fallback -> prod.cuzimmartin.dev) so visitor IPs never
+// leave our servers and concurrent visitors share server-side caches.
 
-export const GTFS_API_ROOT = "https://prod.cuzimmartin.dev/api";
-export const GTFS_BASE = GTFS_API_ROOT + "/gtfs";
+export const GTFS_API_ROOT = "https://api.nenaj.at/api/gtfs";
+export const GTFS_BASE = GTFS_API_ROOT;
 export const GTFS_CREDIT = "@martiinhier (cuzimmartin.dev)";
+
+const API_ONLINE = "https://api.nenaj.at";
+let relayDownUntil = 0;
+
+function relayBase() {
+  if (typeof document !== "undefined" && document.documentElement?.dataset?.api != null) {
+    return document.documentElement.dataset.api;
+  }
+  if (typeof location === "undefined" || /(^|\.)nenaj\.at$/.test(location.hostname)) {
+    return API_ONLINE;
+  }
+  return "";
+}
+
+function relayPath(endpoint, params) {
+  const q = new URLSearchParams({ e: endpoint });
+  if (params) for (const [k, v] of Object.entries(params)) if (v != null && v !== "") q.set(k, String(v));
+  return "/api/gtfs?" + q;
+}
+
+async function relayFetch(path, { signal = null, timeout = 12000, keepNotFound = false } = {}) {
+  const base = relayBase();
+  const isApp = typeof document !== "undefined" && document.documentElement?.dataset?.api != null;
+  const canFallback = !!base && !isApp && typeof location !== "undefined";
+  const runOne = async (url) => {
+    const ac = new AbortController();
+    const onAbort = () => ac.abort();
+    if (signal) {
+      if (signal.aborted) return null;
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
+    const timer = setTimeout(() => ac.abort(), timeout);
+    try {
+      return await fetch(url, { signal: ac.signal, mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" });
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener("abort", onAbort);
+    }
+  };
+  if (base && (!canFallback || Date.now() >= relayDownUntil)) {
+    const r = await runOne(base + path);
+    if (r) {
+      if (r.ok) return r;
+      const isJson = /json/i.test(r.headers.get("content-type") || "");
+      if (keepNotFound && (r.status === 404 || r.status === 409) && isJson) return r;
+      if (r.status < 500 && r.status !== 403 && r.status !== 404) return r;
+    }
+    if (!canFallback || signal?.aborted) return r;
+    relayDownUntil = Date.now() + 180000;
+  }
+  return canFallback || !base ? runOne(path) : null;
+}
 
 const cache = new Map(); // key -> { exp, val }
 const inflight = new Map(); // key -> Promise
@@ -75,40 +127,23 @@ async function cached(path, run, signal) {
   return p;
 }
 
-async function fetchJson(path, { ttl = 30000, signal = null, timeout = 12000 } = {}) {
+async function fetchJson(endpoint, params, { ttl = 30000, signal = null, timeout = 12000 } = {}) {
+  const path = relayPath(endpoint, params);
   const run = async () => {
-    const url = (path.startsWith("/global/") ? GTFS_API_ROOT : GTFS_BASE) + path;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const ac = new AbortController();
-      const onAbort = () => ac.abort();
-      if (signal) {
-        if (signal.aborted) return null;
-        signal.addEventListener("abort", onAbort, { once: true });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal?.aborted) return null;
+      const res = await relayFetch(path, { signal, timeout });
+      if (res?.ok) {
+        const data = await readJsonCapped(res);
+        if (data == null) return null;
+        if (ttl > 0) cacheSet(path, data, ttl);
+        return data;
       }
-      const timer = setTimeout(() => ac.abort(), timeout);
-      try {
-        const res = await fetch(url, { signal: ac.signal, mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" });
-        clearTimeout(timer);
-        if (signal) signal.removeEventListener("abort", onAbort);
-        if (res.ok) {
-          const data = await readJsonCapped(res);
-          if (data == null) return null;
-          if (ttl > 0) cacheSet(path, data, ttl);
-          return data;
-        }
-        // Polite retry on transient 404 (rolling worker deploy) or 502/503
-        if (attempt < 3 && (res.status === 404 || res.status === 502 || res.status === 503)) {
-          await new Promise((r) => setTimeout(r, 120));
-          continue;
-        }
-        return null;
-      } catch {
-        clearTimeout(timer);
-        if (signal) signal.removeEventListener("abort", onAbort);
-        if (signal?.aborted) return null;
-        if (attempt < 2) { await new Promise((r) => setTimeout(r, 180)); continue; }
-        return null;
+      if (attempt < 1 && res && (res.status === 502 || res.status === 503)) {
+        await new Promise((r) => setTimeout(r, 180));
+        continue;
       }
+      return null;
     }
     return null;
   };
@@ -195,8 +230,16 @@ function stationPicture(data, name, metro, radius) {
     const url = safeHttpUrl(v);
     return /^https:\/\/(?:(?:commons|upload|thumb)\.wikimedia\.org|api\.railway-stations\.org)\//.test(url) ? url : "";
   };
+  const sourcePage = (v) => {
+    const url = safeHttpUrl(v);
+    return /^https:\/\/(?:commons\.wikimedia\.org|(?:www\.)?railway-stations\.org)\//.test(url) ? url : "";
+  };
+  const licenseLink = (v) => {
+    const url = safeHttpUrl(v);
+    return /^https:\/\/(?:creativecommons\.org|(?:www\.)?gnu\.org|spdx\.org|opendatacommons\.org|commons\.wikimedia\.org|(?:de|en)\.wikipedia\.org|(?:www\.)?railway-stations\.org)\//.test(url) ? url : "";
+  };
   const url = photo(image?.url), thumbnailUrl = photo(image?.thumbnailUrl);
-  const sourcePageUrl = safeHttpUrl(c?.sourcePageUrl), licenseUrl = safeHttpUrl(c?.licenseUrl);
+  const sourcePageUrl = sourcePage(c?.sourcePageUrl), licenseUrl = licenseLink(c?.licenseUrl);
   const attribution = c?.attribution?.trim(), licenseName = c?.licenseName?.trim();
   // Never shorten a credit to fit the head.
   if ((!url && !thumbnailUrl) || !sourcePageUrl || !attribution || attribution.length > 200 || !c.photographerName?.trim()
@@ -208,12 +251,12 @@ export async function stationImage(lat, lon, name, kind) {
   const q = typeof name === "string" && name.trim(), metro = kind === "ubahn";
   if (!q || q.length > 256 || !validCoord(lon, lat) || !(metro || kind === "bahnhof" || kind === "fernbahnhof")) return null;
   const radius = metro ? 100 : 250;
-  const path = "/stations/image?" + new URLSearchParams({ q, lat: lat.toFixed(5), lng: lon.toFixed(5), radius });
+  const path = relayPath("station-image", { q, lat: lat.toFixed(5), lng: lon.toFixed(5), radius });
   return cached(path, async () => {
     try {
-      const res = await fetch(GTFS_API_ROOT + path, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout?.(5000) });
+      const res = await relayFetch(path, { timeout: 5000, keepNotFound: true });
       // The map has no Wikidata id to tell a 409's candidates apart. Remember a miss too, never retry by distance.
-      if (!res.ok && res.status !== 404 && res.status !== 409) return null;
+      if (!res || (!res.ok && res.status !== 404 && res.status !== 409)) return null;
       const answer = res.ok ? await readJsonCapped(res) : null;
       const picture = answer && answer.success !== false ? stationPicture(answer.data, q, metro, radius) : null;
       cacheSet(path, picture, (picture ? 60 : 10) * 60000);
@@ -225,10 +268,10 @@ export async function stationImage(lat, lon, name, kind) {
 /* ---------- 1. Worldwide Station Lookup & Live Departures ---------- */
 export async function findStation(lat, lon, name = "", { radius = 260, signal = null } = {}) {
   const rLat = (+lat).toFixed(4), rLon = (+lon).toFixed(4);
-  const res = await fetchJson(`/stations?latitude=${rLat}&longitude=${rLon}&radius=${radius}`, { ttl: 10 * 60000, signal });
+  const res = await fetchJson("stations", { latitude: rLat, longitude: rLon, radius }, { ttl: 10 * 60000, signal });
   const list = Array.isArray(res?.data) ? res.data : [];
   if (!list.length && name && name.length >= 3) {
-    const byName = await fetchJson(`/stations?query=${encodeURIComponent(name)}`, { ttl: 10 * 60000, signal });
+    const byName = await fetchJson("stations", { query: name }, { ttl: 10 * 60000, signal });
     const qList = Array.isArray(byName?.data) ? byName.data : [];
     const near = qList.filter((s) => s.location && Math.hypot((s.location.latitude - lat) * 110540, (s.location.longitude - lon) * 111320 * Math.cos(lat * Math.PI / 180)) < 500);
     if (near.length) return near[0];
@@ -257,7 +300,7 @@ export async function findStation(lat, lon, name = "", { radius = 260, signal = 
 
 export async function stationDepartures(stationId, { signal = null } = {}) {
   if (!stationId) return null;
-  const res = await fetchJson(`/departures?stationId=${encodeURIComponent(stationId)}`, { ttl: 25000, signal });
+  const res = await fetchJson("departures", { stationId }, { ttl: 25000, signal });
   if (!res?.success || !Array.isArray(res.data)) return null;
   const now = Date.now();
   // Group departures by (line, destination, kind) to match tiny maps' compact departure board layout
@@ -297,7 +340,7 @@ export async function rentalsNear(lat, lon, { radius = 700, signal = null } = {}
   const rLat = (Math.round(lat * 650) / 650).toFixed(4);
   const rLon = (Math.round(lon * 450) / 450).toFixed(4);
   const rad = Math.min(2000, Math.max(250, Math.round(radius / 100) * 100));
-  const res = await fetchJson(`/rentals?latitude=${rLat}&longitude=${rLon}&radius=${rad}`, { ttl: 45000, signal });
+  const res = await fetchJson("rentals", { latitude: rLat, longitude: rLon, radius: rad }, { ttl: 45000, signal });
   if (!res?.success || !res.data) return null;
   const provMap = new Map();
   const typeMap = new Map();
@@ -368,7 +411,7 @@ export async function vehiclesInBbox(bbox, { limit = 90, signal = null } = {}) {
   const e = (Math.ceil(bbox[2] * 100) / 100).toFixed(2);
   const n = (Math.ceil(bbox[3] * 100) / 100).toFixed(2);
   const q = `${w},${s},${e},${n}`;
-  const res = await fetchJson(`/vehicles?bbox=${q}&limit=${limit}&format=geojson`, { ttl: 15000, signal });
+  const res = await fetchJson("vehicles", { bbox: q, limit, format: "geojson" }, { ttl: 15000, signal });
   if (!res || !Array.isArray(res.features)) return null;
   return res;
 }
@@ -388,10 +431,10 @@ function durText(sec) {
 export async function planJourneys(fromPos, toPos, { time = null, arriveBy = false, wheelchair = false, signal = null } = {}) {
   const f = `${fromPos[1].toFixed(5)},${fromPos[0].toFixed(5)}`;
   const t = `${toPos[1].toFixed(5)},${toPos[0].toFixed(5)}`;
-  let q = `/journeys?from=${f}&to=${t}`;
-  if (time) q += `&${arriveBy ? "arrival" : "departure"}=${encodeURIComponent(time)}`;
-  if (wheelchair) q += "&wheelchair=true";
-  const res = await fetchJson(q, { ttl: 40000, signal, timeout: 15000 });
+  const params = { from: f, to: t };
+  if (time) params[arriveBy ? "arrival" : "departure"] = time;
+  if (wheelchair) params.wheelchair = "true";
+  const res = await fetchJson("journeys", params, { ttl: 40000, signal, timeout: 15000 });
   const list = res?.data?.journeys;
   if (!Array.isArray(list) || !list.length) return [];
   return list.slice(0, 12).map((j) => {
@@ -478,7 +521,7 @@ function hhmmInTz(iso, tz) {
 export async function tripDetails(tripId, { signal = null } = {}) {
   const idClean = clampStr(tripId, 240);
   if (!idClean) return null;
-  const res = await fetchJson(`/global/trip?tripId=${encodeURIComponent(idClean)}`, { ttl: 25000, signal, timeout: 12000 });
+  const res = await fetchJson("trip", { tripId: idClean }, { ttl: 25000, signal, timeout: 12000 });
   const d = res?.data;
   if (!res?.success || !d || typeof d !== "object") return null;
   const now = Date.now();

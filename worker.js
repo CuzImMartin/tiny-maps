@@ -26,7 +26,7 @@ function legacyTarget(slug, url) {
 // limiting rule). The open services behind them (Photon, Nominatim, FOSSGIS, Wiener Linien) ask for fair use. The
 // address search allows more, as it answers while someone types (cached answers count too; in Austria with a pause of
 // 150 ms after a key, answered by our own search, relay/geocoder).
-const LIMITS = { "/api/route": 30, "/api/trip": 20, "/api/departures": 30, "/api/geocode": 90, "/api/reverse": 20, "/api/stoerungen": 20, "/api/raeder": 20, "/api/baustellen": 20, "/api/verkehr": 20, "/api/fahrzeug": 40, "/api/live": 40, "/api/live2": 30, "/api/where": 10, "/api/warnungen": 20, "/api/warnungen-welt": 20, "/api/pegel": 20, "/api/feiertage": 10, "/api/geocode#bulk": 40, "/og": 30 };
+const LIMITS = { "/api/route": 30, "/api/trip": 20, "/api/departures": 30, "/api/geocode": 90, "/api/reverse": 20, "/api/stoerungen": 20, "/api/raeder": 20, "/api/baustellen": 20, "/api/verkehr": 20, "/api/fahrzeug": 40, "/api/live": 40, "/api/live2": 30, "/api/where": 10, "/api/warnungen": 20, "/api/warnungen-welt": 20, "/api/pegel": 20, "/api/feiertage": 10, "/api/gtfs": 60, "/api/geocode#bulk": 40, "/og": 30 };
 // (a minute's count dropped once it is over: looked through at most every ten seconds, with the next request, and on
 // the API relay also every ten seconds by its own timer, through the hook on globalThis below; there the address here
 // is already its pseudonym, relay/api.mjs)
@@ -310,6 +310,7 @@ export default {
     if (url.pathname === "/api/warnungen-welt") return worldWarnings(url, ctx);
     if (url.pathname === "/api/pegel") return gauges(ctx);
     if (url.pathname === "/api/feiertage") return holidays(url, ctx);
+    if (url.pathname === "/api/gtfs") return gtfsGlobalProxy(url, ctx);
     // (on Cloudflare the old address /api/live is answered from the files, without the Worker: see wrangler.jsonc)
     if (url.pathname === "/api/live" || url.pathname === "/api/live2") return paced(await liveTimes(url, ctx), env);
     // the plain list pages, sitemap, robots and llms.txt live per city under /p/<city>/
@@ -440,7 +441,7 @@ async function pageCsp(html) {
   const js = html.match(/<script type="module">([\s\S]*?)<\/script>/);
   const script = js ? ` 'sha256-${b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(js[1])))}'` : "";
   const nonce = b64(crypto.getRandomValues(new Uint8Array(16)));
-  return `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'${script} 'nonce-${nonce}' https://static.cloudflareinsights.com; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://air.nenaj.at https://rail.nenaj.at https://charge.nenaj.at https://api.nenaj.at https://prod.cuzimmartin.dev https://tiles.openfreemap.org https://mapsneu.wien.gv.at https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://tiles.mapterhorn.com https://s3.amazonaws.com/elevation-tiles-prod/ https://wmtsod1.bayernwolke.de https://wmts.geo.admin.ch https://ags.cuzk.gov.cz https://geoservices.buergernetz.bz.it https://service.pdok.nl https://data.geopf.fr https://www.ign.es https://wmts1.geoportail.lu https://geo.api.vlaanderen.be https://geoservices-grid.irisnet.be https://tiles.maaamet.ee https://gdi.berlin.de https://isk.geobasis-bb.de https://geodienste.sachsen.de https://www.geoproxy.geoportal-th.de https://opendata.lgln.niedersachsen.de https://geo4.service24.rlp.de https://geodienste.bremen.de https://geodienste.hamburg.de https://www.wms.nrw.de https://basemap.nationalmap.gov https://cyberjapandata.gsi.go.jp https://mapas.ide.uy https://cloudflareinsights.com https://api.openstreetmap.org https://api.entur.io https://api.tfl.gov.uk https://production.gtfsrt.vbb.de wss://mqtt.hsl.fi; img-src 'self' data: blob: https://mapsneu.wien.gv.at https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://api.railway-stations.org; style-src 'self'${style}; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`;
+  return `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'${script} 'nonce-${nonce}' https://static.cloudflareinsights.com; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://air.nenaj.at https://rail.nenaj.at https://charge.nenaj.at https://api.nenaj.at https://tiles.openfreemap.org https://mapsneu.wien.gv.at https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://tiles.mapterhorn.com https://s3.amazonaws.com/elevation-tiles-prod/ https://wmtsod1.bayernwolke.de https://wmts.geo.admin.ch https://ags.cuzk.gov.cz https://geoservices.buergernetz.bz.it https://service.pdok.nl https://data.geopf.fr https://www.ign.es https://wmts1.geoportail.lu https://geo.api.vlaanderen.be https://geoservices-grid.irisnet.be https://tiles.maaamet.ee https://gdi.berlin.de https://isk.geobasis-bb.de https://geodienste.sachsen.de https://www.geoproxy.geoportal-th.de https://opendata.lgln.niedersachsen.de https://geo4.service24.rlp.de https://geodienste.bremen.de https://geodienste.hamburg.de https://www.wms.nrw.de https://basemap.nationalmap.gov https://cyberjapandata.gsi.go.jp https://mapas.ide.uy https://cloudflareinsights.com https://api.openstreetmap.org https://api.entur.io https://api.tfl.gov.uk https://production.gtfsrt.vbb.de wss://mqtt.hsl.fi; img-src 'self' data: blob: https://mapsneu.wien.gv.at https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://api.railway-stations.org; style-src 'self'${style}; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`;
 }
 
 // Public transport trips from the Wiener Linien / VOR open routing service, trimmed to what the map draws.
@@ -534,6 +535,7 @@ const GAP = {
   "api.weather.gc.ca": [0, 1000],
   "gis.lfrz.gv.at": [0, 1000],
   "openholidaysapi.org": [0, 1000],
+  "prod.cuzimmartin.dev": [60, 150],
 };
 const UA = { "User-Agent": "nenaj-maps/1.0 (+https://maps.nenaj.at)", Referer: "https://maps.nenaj.at/" };
 // (FOSSGIS's Valhalla asks published applications for a header that names them, X-Client-Id: its README)
@@ -608,6 +610,7 @@ const RELAY_PARAMS = {
   "/api/warnungen-welt": ["r"],
   "/api/pegel": [],
   "/api/feiertage": ["land"],
+  "/api/gtfs": ["e", "q", "lat", "lng", "latitude", "longitude", "radius", "query", "limit", "stationId", "bbox", "format", "from", "to", "departure", "arrival", "wheelchair", "tripId"],
 };
 async function viaRelay(url, env, ctx) {
   if (!Object.hasOwn(RELAY_PARAMS, url.pathname) || Date.now() < RELAY.downUntil) return null;
@@ -626,7 +629,7 @@ async function viaRelay(url, env, ctx) {
   let r;
   try {
     r = await fetch(String(env.API_RELAY).replace(/\/+$/, "") + url.pathname + qs,
-      { headers: { Origin: "https://maps.nenaj.at" }, signal: AbortSignal.timeout(/^\/api\/(route|trip|warnungen-welt)$/.test(url.pathname) ? 12000 : 5000) });
+      { headers: { Origin: "https://maps.nenaj.at" }, signal: AbortSignal.timeout(/^\/api\/(route|trip|warnungen-welt)$/.test(url.pathname) || (url.pathname === "/api/gtfs" && q.get("e") === "journeys") ? 12000 : 5000) });
   } catch { return down(); }
   if (r.headers.get("X-Api") !== "relay") { await r.body?.cancel(); return down(); }
   // (a relay that does not know this interface yet, an older relay/api.mjs before its update: this Worker answers it
@@ -1739,4 +1742,95 @@ async function liveTimes(url, ctx) {
     }
     return out;
   }, ctx);
+}
+
+// Worldwide GTFS / GBFS & station photo proxy (prod.cuzimmartin.dev by @martiinhier):
+// Routed exclusively through our server (api.nenaj.at primary, Cloudflare Worker fallback) so visitor IPs never
+// reach prod.cuzimmartin.dev and concurrent visitors share server-side cached answers. Never queried directly from
+// mobile apps (MODE === "app").
+const GTFS_UPSTREAM = "https://prod.cuzimmartin.dev";
+const GTFS_ENDPOINTS = {
+  stations: { path: "/api/gtfs/stations", params: ["latitude", "longitude", "radius", "query", "limit"], ttl: 600 },
+  departures: { path: "/api/gtfs/departures", params: ["stationId", "limit"], ttl: 25 },
+  rentals: { path: "/api/gtfs/rentals", params: ["latitude", "longitude", "radius", "limit"], ttl: 45 },
+  vehicles: { path: "/api/gtfs/vehicles", params: ["bbox", "limit", "format"], ttl: 15 },
+  journeys: { path: "/api/gtfs/journeys", params: ["from", "to", "departure", "arrival", "wheelchair"], ttl: 40, timeout: 14000 },
+  trip: { path: "/api/global/trip", params: ["tripId"], ttl: 25 },
+  "station-image": { path: "/api/stations/image", params: ["q", "lat", "lng", "radius"], ttl: 86400, missTtl: 600 },
+};
+const GTFS_MAX_BYTES = 2 * 1024 * 1024;
+async function gtfsGlobalProxy(url, ctx) {
+  if (MODE === "app") return new Response(JSON.stringify({ error: "relay-only" }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  const ep = url.searchParams.get("e") || "";
+  const spec = Object.hasOwn(GTFS_ENDPOINTS, ep) ? GTFS_ENDPOINTS[ep] : null;
+  if (!spec) return new Response("bad endpoint", { status: 400, headers: { "Cache-Control": "no-store" } });
+  const q = new URLSearchParams();
+  for (const k of spec.params) {
+    if (!url.searchParams.has(k)) continue;
+    const v = String(url.searchParams.get(k) || "").trim();
+    if (!v || v.length > 256) return new Response("bad param", { status: 400, headers: { "Cache-Control": "no-store" } });
+    q.set(k, v);
+  }
+  q.sort();
+  const qs = q.toString();
+  if (!qs || qs.length > 1024) return new Response("bad query", { status: 400, headers: { "Cache-Control": "no-store" } });
+  const key = new Request(`https://cache.local/gtfs1/${ep}?${qs}`);
+  const hit = await caches.default.match(key);
+  if (hit) return hit;
+
+  const target = `${GTFS_UPSTREAM}${spec.path}?${qs}`;
+  const isImage = ep === "station-image";
+  const maxAttempts = isImage ? 1 : 2;
+  let lastStatus = 502;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let r;
+    try {
+      r = await ask(target, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(spec.timeout || 8000) });
+    } catch (e) {
+      if (e instanceof Busy) return slowDown();
+      return new Response(JSON.stringify({ error: "upstream" }), { status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    }
+    if (!r) return new Response(JSON.stringify({ error: "upstream" }), { status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    lastStatus = r.status;
+    if (isImage && (r.status === 404 || r.status === 409)) {
+      await r.body?.cancel();
+      const miss = new Response(JSON.stringify({ success: false }), {
+        status: r.status,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${spec.missTtl}`, "X-Content-Type-Options": "nosniff" },
+      });
+      ctx.waitUntil(caches.default.put(key, miss.clone()));
+      return miss;
+    }
+    if (r.ok) {
+      const len = Number(r.headers.get("content-length") || 0);
+      if (Number.isFinite(len) && len > GTFS_MAX_BYTES) {
+        await r.body?.cancel();
+        return new Response(JSON.stringify({ error: "too-large" }), { status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      }
+      const txt = await r.text().catch(() => "");
+      if (!txt || txt.length > GTFS_MAX_BYTES) {
+        return new Response(JSON.stringify({ error: "bad-body" }), { status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      }
+      try { JSON.parse(txt); } catch {
+        return new Response(JSON.stringify({ error: "bad-json" }), { status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      }
+      const ttl = ep === "station-image" ? spec.ttl : liveAge(spec.ttl);
+      const out = new Response(txt, {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${ttl}`, "X-Content-Type-Options": "nosniff" },
+      });
+      ctx.waitUntil(caches.default.put(key, out.clone()));
+      return out;
+    }
+    await r.body?.cancel();
+    if (!isImage && attempt + 1 < maxAttempts && (r.status === 404 || r.status === 502 || r.status === 503)) {
+      await new Promise((res) => setTimeout(res, 150));
+      continue;
+    }
+    break;
+  }
+  return new Response(JSON.stringify({ error: "upstream", status: lastStatus }), {
+    status: lastStatus === 400 ? 400 : 502,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+  });
 }

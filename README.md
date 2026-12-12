@@ -326,8 +326,9 @@ recorded, stored or sent. The places you chose last in the search and where you 
 When the browser cannot give a position and you press the location button, the map asks the Worker only for the city
 your internet connection belongs to (Cloudflare's own data, rounded to a tenth of a degree, not stored) and shows that
 city as approximate, never as your position.
-Opening a railway or metro station's card asks `prod.cuzimmartin.dev` for a photo by the station's name and
-coordinates. The browser loads the picture directly from Wikimedia Commons or railway-stations.org.
+Opening a railway or metro station's card asks `api.nenaj.at` (which queries `prod.cuzimmartin.dev` on the server,
+never passing your IP address) for a photo by the station's name and coordinates. When a matching photo exists,
+the browser loads the picture directly from Wikimedia Commons or railway-stations.org (without cookies or referrer).
 A shared link carries the shared place (its name and point,
 for a route from a chosen start also its line) in its address, so that messengers can show a preview of it; it never
 carries your own position: a view around you goes in rounded to about a kilometre (only a parking spot you share
