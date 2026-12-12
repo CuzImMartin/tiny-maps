@@ -1,0 +1,246 @@
+{
+ "wave": "apac-mea",
+ "raw": {
+  "au-qld-seq": {
+   "credit": "Translink (Queensland Government)",
+   "licence": "CC BY 4.0",
+   "every": 30000,
+   "url": "https://gtfsrt.api.translink.com.au/api/realtime/SEQ/VehiclePositions"
+  },
+  "au-qld-cns": {
+   "credit": "Translink (Queensland Government)",
+   "licence": "CC BY 4.0",
+   "every": 30000,
+   "url": "https://gtfsrt.api.translink.com.au/api/realtime/CNS/VehiclePositions"
+  },
+  "au-adelaide": {
+   "credit": "Adelaide Metro (Government of South Australia)",
+   "licence": "CC BY 4.0",
+   "every": 30000,
+   "url": "https://gtfs.adelaidemetro.com.au/v1/realtime/vehicle_positions"
+  },
+  "my-johor": {
+   "credit": "BAS.MY (APAD) / Malaysia Open Data (data.gov.my)",
+   "licence": "CC BY 4.0",
+   "every": 30000,
+   "url": "https://api.data.gov.my/gtfs-realtime/vehicle-position/mybas-johor/"
+  }
+ },
+ "cities": {
+  "brisbane": {
+   "name": "Brisbane",
+   "tz": "Australia/Brisbane",
+   "page": "world",
+   "start": [
+    153.026,
+    -27.4705
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     152.93,
+     -27.56
+    ],
+    [
+     153.12,
+     -27.39
+    ]
+   ],
+   "gtfs": "https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip",
+   "modes": [
+    2,
+    3
+   ],
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Translink, Queensland Government, CC BY 4.0",
+   "creditUrl": "https://www.data.qld.gov.au/dataset/translink-real-time-data",
+   "colours": {
+    "bus": "#0091D2",
+    "rail": "#E0261B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/au-qld-seq",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Brisbane as a 3D map with a video game look: Translink's trains and buses move where they really are, live from Translink's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Translink"
+  },
+  "cairns": {
+   "name": "Cairns",
+   "tz": "Australia/Brisbane",
+   "page": "world",
+   "start": [
+    145.771,
+    -16.9203
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     145.66,
+     -17.03
+    ],
+    [
+     145.8,
+     -16.8
+    ]
+   ],
+   "gtfs": "https://gtfsrt.api.translink.com.au/GTFS/CNS_GTFS.zip",
+   "modes": [
+    3
+   ],
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Translink, Queensland Government, CC BY 4.0",
+   "creditUrl": "https://www.data.qld.gov.au/dataset/translink-real-time-data",
+   "colours": {
+    "bus": "#0091D2"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/au-qld-cns",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Cairns as a 3D map with a video game look: Translink's buses move where they really are, live from Translink's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Translink"
+  },
+  "adelaide": {
+   "name": "Adelaide",
+   "tz": "Australia/Adelaide",
+   "page": "world",
+   "start": [
+    138.6007,
+    -34.9285
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     138.5,
+     -35.02
+    ],
+    [
+     138.7,
+     -34.83
+    ]
+   ],
+   "gtfs": "https://gtfs.adelaidemetro.com.au/v1/static/latest/google_transit.zip",
+   "modes": [
+    0,
+    2,
+    3
+   ],
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Adelaide Metro, Government of South Australia, CC BY 4.0",
+   "creditUrl": "https://data.sa.gov.au/data/dataset/https-gtfs-adelaidemetro-com-au",
+   "colours": {
+    "bus": "#E4002B",
+    "tram": "#F7A800",
+    "rail": "#0072CE"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/au-adelaide",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Adelaide as a 3D map with a video game look: Adelaide Metro's trams, trains and buses move where they really are, live from Adelaide Metro's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Adelaide Metro"
+  },
+  "gold-coast": {
+   "name": "Gold Coast",
+   "tz": "Australia/Brisbane",
+   "page": "world",
+   "start": [
+    153.4285,
+    -28.0023
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     153.33,
+     -28.12
+    ],
+    [
+     153.47,
+     -27.92
+    ]
+   ],
+   "gtfs": "https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip",
+   "modes": [
+    0,
+    2,
+    3
+   ],
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Translink, Queensland Government, CC BY 4.0",
+   "creditUrl": "https://www.data.qld.gov.au/dataset/translink-real-time-data",
+   "colours": {
+    "bus": "#0091D2",
+    "tram": "#FFD100",
+    "rail": "#E0261B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/au-qld-seq",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Gold Coast as a 3D map with a video game look: the G:link trams, Translink's trains and buses move where they really are, live from Translink's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Translink"
+  },
+  "johor-bahru": {
+   "name": "Johor Bahru",
+   "tz": "Asia/Kuala_Lumpur",
+   "page": "world",
+   "start": [
+    103.7618,
+    1.4655
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     103.62,
+     1.42
+    ],
+    [
+     103.86,
+     1.6
+    ]
+   ],
+   "gtfs": "https://api.data.gov.my/gtfs-static/mybas-johor",
+   "modes": [
+    3
+   ],
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "BAS.MY (APAD) / Malaysia Open Data (data.gov.my), CC BY 4.0",
+   "creditUrl": "https://developer.data.gov.my/realtime-api/gtfs-realtime",
+   "colours": {
+    "bus": "#0057B8"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/my-johor",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Johor Bahru as a 3D map with a video game look: the BAS.MY buses move where they really are, live from Malaysia's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BAS.MY"
+  }
+ }
+}
