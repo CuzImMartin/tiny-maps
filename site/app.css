@@ -284,9 +284,9 @@ body.look-pixel .legend-live-btn .live-badge { background: var(--route); color: 
 @media (max-width: 640px) { .live-globe-pill { left: calc(var(--edge-l) + 106px); padding: 0 10px; font-size: 12px; } .live-globe-pill .gp-go { display: none; } }
 .navigating .live-globe-pill, .view-only .live-globe-pill, .photo-mode .live-globe-pill, .lce-open .live-globe-pill, .card-open .live-globe-pill, .trip-open .live-globe-pill { display: none !important; }
 
-.live-pin-pop { position: absolute; z-index: 6; width: 264px; padding: 14px 16px; border-radius: 6px;
+.live-pin-pop { position: absolute; z-index: 6; width: 240px; padding: 12px 14px; border-radius: 6px; pointer-events: none;
   background: var(--hud-opaque, rgb(9 15 26)); color: var(--fg); border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
-  box-shadow: 0 16px 40px rgb(5 8 13 / .55); display: flex; flex-direction: column; gap: 8px; font: 400 13px/1.35 var(--font-read); }
+  box-shadow: 0 16px 40px rgb(5 8 13 / .55); display: flex; flex-direction: column; gap: 6px; font: 400 13px/1.35 var(--font-read); }
 .live-pin-pop[hidden] { display: none; }
 .lpp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lpp-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -297,10 +297,6 @@ body:is(.look-pergament, .look-aufbau, .look-kartentisch) .lpp-live { background
 .lpp-sub { margin: 0; color: var(--dim); font-size: 13px; }
 .lpp-modes { display: flex; flex-wrap: wrap; gap: 6px; }
 .lpp-mode { padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); font: 700 12px/1.3 var(--font-ui); }
-.lpp-cta { margin-top: 2px; padding: 8px 12px; border-radius: 4px; background: #C91666; color: #fff; font: 700 13px/1.2 var(--font-read); text-align: center; text-decoration: none; }
-.lpp-cta:hover { background: #E01C74; }
-body:is(.look-pergament, .look-aufbau, .look-kartentisch) .lpp-cta { background: var(--route); color: #FDF8EE; }
-body.look-pixel .lpp-cta { background: var(--route); color: #241C2C; }
 
 /* camera, top right */
 .controls { position: absolute; right: var(--edge-r); top: var(--top); display: flex; flex-direction: column; gap: 4px; }

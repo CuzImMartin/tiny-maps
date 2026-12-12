@@ -15487,13 +15487,21 @@ if (WORLD) {
   addEventListener("resize", syncGlobePill);
   $("legendToggle")?.addEventListener("click", () => setTimeout(syncGlobePill, 0));
 
-  // Floating preview popover for clicked live transit pin
+  // Compact hover tooltip for live transit pins on the globe (click flies straight to the city)
   const pop = document.createElement("div");
   pop.className = "live-pin-pop"; pop.id = "livePinPop"; pop.hidden = true;
   ($("app") || document.body).append(pop);
   const closePop = () => { pop.hidden = true; };
 
-  const openPinPop = (props, coords) => {
+  const flyToLivePin = (props, coords) => {
+    closePop();
+    if (props.isWien) { location.href = "/wien"; return; }
+    const z = Number(props.zoom) || 15.4;
+    map.flyTo({ center: coords, zoom: innerWidth < 640 ? z - 1 : z, pitch: innerWidth < 640 ? 0 : 56, bearing: innerWidth < 640 ? 0 : -22, duration: reduceMotion ? 0 : 3200, curve: 1.4, essential: true });
+    history.replaceState(history.state, "", `/${props.slug}${location.search}${location.hash}`);
+  };
+
+  const showPinTip = (props, coords) => {
     pop.textContent = "";
     const top = document.createElement("div"); top.className = "lpp-head";
     const left = document.createElement("div"); left.className = "lpp-title";
@@ -15512,22 +15520,10 @@ if (WORLD) {
       tags.append(sp);
     }
 
-    const cta = document.createElement("a"); cta.className = "lpp-cta"; cta.href = `/${props.slug}`;
-    cta.textContent = `${tr("Nach {city} fliegen", { city: props.name })} ›`;
-    cta.addEventListener("click", (ev) => {
-      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
-      closePop();
-      if (props.isWien) return;
-      ev.preventDefault();
-      const z = Number(props.zoom) || 15.4;
-      map.flyTo({ center: coords, zoom: innerWidth < 640 ? z - 1 : z, pitch: innerWidth < 640 ? 0 : 56, bearing: innerWidth < 640 ? 0 : -22, duration: reduceMotion ? 0 : 3200, curve: 1.4, essential: true });
-      history.replaceState(history.state, "", `/${props.slug}${location.search}${location.hash}`);
-    });
-
-    pop.append(top, sub, tags, cta);
+    pop.append(top, sub, tags);
     pop.hidden = false;
     const pt = map.project(coords);
-    const w = 264, hPop = pop.offsetHeight || 156;
+    const w = 240, hPop = pop.offsetHeight || 96;
     const x = Math.max(12, Math.min(innerWidth - w - 12, pt.x + 16));
     const y = Math.max(64, Math.min(innerHeight - hPop - 48, pt.y - hPop / 2));
     pop.style.left = `${Math.round(x)}px`;
@@ -15557,18 +15553,19 @@ if (WORLD) {
         "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 9.5, 1, 11, 0],
       },
     });
-    map.on("mouseenter", "live-cities-dot", () => { map.getCanvas().style.cursor = "pointer"; });
-    map.on("mouseleave", "live-cities-dot", () => { map.getCanvas().style.cursor = ""; });
+    map.on("mouseenter", "live-cities-dot", (e) => {
+      map.getCanvas().style.cursor = "pointer";
+      const f = e.features?.[0];
+      if (f && matchMedia("(hover: hover)").matches) showPinTip(f.properties, f.geometry.coordinates);
+    });
+    map.on("mouseleave", "live-cities-dot", () => { map.getCanvas().style.cursor = ""; closePop(); });
     map.on("click", "live-cities-dot", (e) => {
       const f = e.features?.[0];
       if (!f) return;
       e.originalEvent?.stopPropagation?.();
-      openPinPop(f.properties, f.geometry.coordinates);
+      flyToLivePin(f.properties, f.geometry.coordinates);
     });
     map.on("movestart", closePop);
-    map.on("click", (e) => {
-      if (!pop.hidden && !map.queryRenderedFeatures(e.point, { layers: ["live-cities-dot"] }).length) closePop();
-    });
     syncGlobePill();
   };
   if (map.isStyleLoaded()) addLivePins(); else map.once("load", addLivePins);
