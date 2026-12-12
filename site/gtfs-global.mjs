@@ -4,7 +4,8 @@
 // Polite by design: in-memory TTL caching, in-flight deduplication, AbortSignal cancellation, and automatic
 // single retry on transient rolling-deploy 404/502/503 responses.
 
-export const GTFS_BASE = "https://prod.cuzimmartin.dev/api/gtfs";
+export const GTFS_API_ROOT = "https://prod.cuzimmartin.dev/api";
+export const GTFS_BASE = GTFS_API_ROOT + "/gtfs";
 export const GTFS_CREDIT = "@martiinhier (cuzimmartin.dev)";
 
 const cache = new Map(); // key -> { exp, val }
@@ -26,7 +27,7 @@ async function fetchJson(path, { ttl = 30000, signal = null, timeout = 12000 } =
   if (!signal && inflight.has(path)) return inflight.get(path);
 
   const run = async () => {
-    const url = GTFS_BASE + path;
+    const url = (path.startsWith("/global/") ? GTFS_API_ROOT : GTFS_BASE) + path;
     for (let attempt = 0; attempt < 4; attempt++) {
       const ac = new AbortController();
       const onAbort = () => ac.abort();
@@ -181,12 +182,12 @@ export async function stationDepartures(stationId, { signal = null } = {}) {
     const key = `${kind}|${line}|${towards}`;
     let g = groups.get(key);
     if (!g) {
-      g = { line, towards, kind, colour, mins: [], live: false, late: 0, platform: d.platform || d.scheduledPlatform || "", wheelchair: !!d.vehicle?.wheelchairAccessible, operator: d.operator || "" };
+      g = { line, towards, kind, colour, mins: [], tripId: d.tripId || d.id || "", live: false, late: 0, platform: d.platform || d.scheduledPlatform || "", wheelchair: !!d.vehicle?.wheelchairAccessible, operator: d.operator || "" };
       groups.set(key, g);
     }
     if (g.mins.length < 3 && !g.mins.includes(Math.max(0, min))) {
       g.mins.push(Math.max(0, min));
-      if (g.mins.length === 1) { g.live = live; g.late = late; }
+      if (g.mins.length === 1) { g.live = live; g.late = late; if (d.tripId) g.tripId = d.tripId; }
     }
   }
   const lines = [...groups.values()].map((g) => { g.mins.sort((a, b) => a - b); return g; });
@@ -334,4 +335,86 @@ export async function planJourneys(fromPos, toPos, { time = null, arriveBy = fal
       source: GTFS_CREDIT,
     };
   });
+}
+
+/* ---------- 5. Global Trip Details (Intermediate Stops + Polyline6 Route Geometry) ---------- */
+export function decodePolyline(encoded, precision = 6) {
+  if (!encoded || typeof encoded !== "string") return [];
+  const factor = 10 ** precision;
+  const coords = [];
+  let i = 0, lat = 0, lon = 0;
+  while (i < encoded.length) {
+    let shift = 0, res = 0, b;
+    do { b = encoded.charCodeAt(i++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20 && i < encoded.length);
+    lat += (res & 1) ? ~(res >> 1) : (res >> 1);
+    shift = 0; res = 0;
+    do { b = encoded.charCodeAt(i++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20 && i < encoded.length);
+    lon += (res & 1) ? ~(res >> 1) : (res >> 1);
+    const la = lat / factor, lo = lon / factor;
+    if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) coords.push([lo, la]);
+  }
+  return coords;
+}
+
+const tzFmtCache = new Map();
+function hhmmInTz(iso, tz) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "";
+  if (tz) {
+    try {
+      let fmt = tzFmtCache.get(tz);
+      if (!fmt) {
+        fmt = new Intl.DateTimeFormat("de-AT", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz });
+        tzFmtCache.set(tz, fmt);
+      }
+      return fmt.format(d);
+    } catch {}
+  }
+  return hhmmLocal(iso);
+}
+
+export async function tripDetails(tripId, { signal = null } = {}) {
+  if (!tripId) return null;
+  const res = await fetchJson(`/global/trip?tripId=${encodeURIComponent(tripId)}`, { ttl: 25000, signal, timeout: 12000 });
+  const d = res?.data;
+  if (!res?.success || !d) return null;
+  const now = Date.now();
+  const tz = d.metadata?.timezone || "";
+  const rawStops = Array.isArray(d.stops) ? d.stops : [];
+  const stops = rawStops.map((s) => {
+    const stopTz = s.metadata?.timezone || tz;
+    const schedIso = s.scheduledDeparture || s.scheduledArrival || "";
+    const estIso = s.estimatedDeparture || s.estimatedArrival || schedIso;
+    const estMs = Date.parse(estIso);
+    const delay = Number.isFinite(s.departureDelay) ? Math.round(s.departureDelay)
+      : Number.isFinite(s.arrivalDelay) ? Math.round(s.arrivalDelay) : 0;
+    return {
+      stationId: s.stationId || "",
+      name: s.stationName || "",
+      schedTime: hhmmInTz(schedIso, stopTz),
+      estTime: hhmmInTz(estIso, stopTz),
+      estMs: Number.isFinite(estMs) ? estMs : 0,
+      delay,
+      platform: s.actualPlatform || s.platform || s.scheduledPlatform || "",
+      cancelled: !!s.cancelled,
+      past: Number.isFinite(estMs) && estMs < now - 30000,
+    };
+  }).filter((s) => s.name);
+  const precision = Number(d.metadata?.polylinePrecision) || 6;
+  const polyline = d.polyline ? decodePolyline(d.polyline, precision) : [];
+  return {
+    id: d.id || tripId,
+    line: String(d.line || "").trim(),
+    kind: modeKind(d.vehicleType || d.metadata?.mode, d.category),
+    colour: modeColour(d.vehicleType || d.metadata?.mode, d.lineColor),
+    operator: d.operator || "",
+    origin: d.origin?.stationName || stops[0]?.name || "",
+    destination: d.destination?.stationName || stops[stops.length - 1]?.name || "",
+    realtime: !!d.realtime,
+    status: d.status || "",
+    stops,
+    polyline,
+    source: GTFS_CREDIT,
+  };
 }

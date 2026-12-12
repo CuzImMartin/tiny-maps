@@ -3425,6 +3425,7 @@ function closeCard() {
   $("cardRoute").hidden = false;
   map.getSource("veh-route")?.setData({ type: "FeatureCollection", features: [] });
   map.getSource("veh-stops")?.setData({ type: "FeatureCollection", features: [] });
+  worldTripAc?.abort(); worldTripAc = null;
   markStop(null);
   if (map.getLayer("ubahn")) map.setFilter("ubahn", null);
   queueMicrotask(camLimits);   // (after whatever opens next: another card, or the ride going on with its next trip)
@@ -4143,6 +4144,26 @@ async function showGlobalDepartures(place, tapped) {
           const t = document.createElement("span"); t.className = "dep-min" + (x.live ? " is-live" : "");
           t.textContent = x.mins.map((v) => (v <= 0 ? (LANG === "de" ? "jetzt" : navText("now")) : v)).join(", ") + (x.mins.some((v) => v > 0) ? " min" : "");
           row.append(badge(x.line, x.colour), to, t);
+          if (x.tripId) {
+            row.classList.add("is-link");
+            row.tabIndex = 0;
+            row.setAttribute("role", "button");
+            const openTrip = () => openWorldVehicleCard({
+              tripId: x.tripId,
+              line: x.line,
+              kind: x.kind,
+              colour: x.colour,
+              to: x.towards,
+              cur: place.pos,
+              p1: place.pos,
+              realtime: x.live,
+              delay: x.late,
+              operator: x.operator || "",
+              source: data.source,
+            });
+            row.addEventListener("click", openTrip);
+            row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTrip(); } });
+          }
           kids.push(row);
         }
       }
@@ -4209,37 +4230,128 @@ function openRentalCard(item) {
   document.body.classList.add("card-open");
 }
 
+function showWorldTripRoute(coords, colour) {
+  const empty = { type: "FeatureCollection", features: [] };
+  const data = coords && coords.length >= 2
+    ? { type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: { c: colour } }
+    : empty;
+  const src = map.getSource("veh-route");
+  if (src) {
+    src.setData(data);
+    map.getSource("veh-stops")?.setData(empty);
+  } else if (coords && coords.length >= 2) {
+    map.addSource("veh-route", { type: "geojson", data });
+    map.addLayer({ id: "veh-route", type: "line", source: "veh-route", layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 17, 8], "line-opacity": 0.78 } },
+      map.getLayer("viadukt") ? "viadukt" : map.getLayer("haus-3d") ? "haus-3d" : map.getLayer("wveh-dot") ? "wveh-dot" : undefined);
+    map.addSource("veh-stops", { type: "geojson", data: empty });
+    map.addLayer({ id: "veh-stops", type: "circle", source: "veh-stops",
+      paint: { "circle-color": "#FFFFFF", "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 14, 4.5, 17, 7], "circle-stroke-color": ["get", "c"],
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 17, 3.5], "circle-pitch-alignment": "map" } },
+      map.getLayer("wveh-dot") ? "wveh-dot" : undefined);
+  }
+}
+
+let worldTripAc = null;
 function openWorldVehicleCard(it) {
   if (!it) return;
   liveAt.m?.closeSheet();
   plainCardHead();
+  worldTripAc?.abort();
+  worldTripAc = null;
   const card = $("card");
   card.dataset.kind = "fahrzeug";
+  selMark(null);
   map.doubleClickZoom.disable();
-  cardPlace = { pos: (it.cur || it.p1).slice(), name: `${it.kind} ${it.line}` };
+  const pos = (it.cur || it.p1 || map.getCenter().toArray()).slice();
+  const place = { pos, name: `${it.kind} ${it.line}` };
+  cardPlace = place;
   const stopCat = CATS.find((c) => c.key === (it.mode === "SUBWAY" ? "ubahn" : it.mode === "TRAM" ? "tram" : it.mode === "BUS" ? "bus" : "bahnhof")) || CATS[0];
   $("cardIcon").src = svgUrl(iconSvg(stopCat));
-  $("cardName").textContent = `${it.kind} ${it.line}`;
-  $("cardKind").textContent = it.to ? tr("Nächster Halt: {to}", { to: it.to }) : it.kind;
+  $("cardIcon").hidden = true;
+  const head = card.querySelector(".card-head"), big = badge(it.line, it.colour);
+  big.classList.add("card-badge");
+  head.insertBefore(big, head.querySelector(".card-title"));
+  if (it.to) {
+    const [pre, post] = tr("Richtung {to}", { to: "\u0000" }).split("\u0000");
+    $("cardName").replaceChildren(Object.assign(document.createElement("small"), { className: "card-to", textContent: (pre || post || "").trim() }), document.createTextNode(it.to));
+  } else {
+    $("cardName").textContent = `${it.kind} ${it.line}`;
+  }
+  const rtLabel = it.delay >= 2 ? tr("{n} min später", { n: it.delay }) : (it.realtime ? tr("Live-Position") : tr("Nach Fahrplan"));
+  $("cardKind").textContent = [tr(it.kind), rtLabel, it.operator].filter(Boolean).join(" · ");
   $("cardKind").hidden = false;
   for (const id of ["cardStatus", "cardHours", "cardAddr", "cardWeb", "cardPhone", "cardLines", "cardCuisine", "cardAccess", "cardSrc", "cardDeps", "cardAir"]) $(id).hidden = true;
   clearInterval(depTimer); clearInterval(airTimer);
-  $("cardLines").replaceChildren(badge(it.line, it.colour));
-  $("cardLines").hidden = false;
-  $("cardStatus").hidden = false;
-  $("cardStatus").dataset.open = it.delay >= 3 ? "soon" : "true";
-  $("cardStatus").textContent = it.delay >= 2 ? tr("{n} min später", { n: it.delay }) : (it.realtime ? tr("pünktlich") : tr("nach Fahrplan"));
+  $("cardRide").hidden = true;
+  $("cardEgo").hidden = true;
+  $("cardRoom").hidden = true;
+  $("cardSide").hidden = true;
+  $("cardFollow").hidden = true;
   if (it.from && it.to) {
     $("cardAddr").textContent = `${it.from} → ${it.to}`;
     $("cardAddr").hidden = false;
   }
-  $("cardSrc").textContent = tr("{src}, ohne Gewähr.", { src: it.source });
+  $("cardSrc").textContent = tr("{src}, ohne Gewähr.", { src: it.source || "@martiinhier (cuzimmartin.dev)" });
   $("cardSrc").hidden = false;
   $("cardReport").hidden = true;
   $("cardRoute").hidden = true;
   card.hidden = false;
   placeCard();
   document.body.classList.add("card-open");
+
+  // Load full intermediate stop list + exact route polyline on demand (/api/global/trip)
+  if (!it.tripId) return;
+  const ac = new AbortController();
+  worldTripAc = ac;
+  gtfsGlobal().then((m) => m.tripDetails(it.tripId, { signal: ac.signal })).then((trip) => {
+    if (!trip || ac.signal.aborted || cardPlace !== place || $("card").hidden) return;
+    const colour = trip.colour || it.colour;
+    if (trip.line && big.parentNode) {
+      big.textContent = trip.line;
+      big.style.background = colour;
+    }
+    if (trip.destination) {
+      const [pre, post] = tr("Richtung {to}", { to: "\u0000" }).split("\u0000");
+      $("cardName").replaceChildren(Object.assign(document.createElement("small"), { className: "card-to", textContent: (pre || post || "").trim() }), document.createTextNode(trip.destination));
+    }
+    const nextStop = trip.stops.find((s) => !s.past) || trip.stops[trip.stops.length - 1];
+    const delayMin = nextStop?.delay ?? it.delay ?? 0;
+    const statusTxt = delayMin >= 2 ? tr("{n} min später", { n: delayMin }) : (trip.realtime ? tr("pünktlich") : tr("Nach Fahrplan"));
+    $("cardKind").textContent = [tr(trip.kind || it.kind), statusTxt, trip.operator || it.operator].filter(Boolean).join(" · ");
+    if (trip.polyline?.length >= 2) showWorldTripRoute(trip.polyline, colour);
+    if (trip.stops?.length) {
+      const ahead = trip.stops.filter((s) => !s.past);
+      const behind = trip.stops.filter((s) => s.past).slice(-2);
+      const shownStops = ahead.length ? [...behind.map((s) => ({ ...s, cls: "is-past" })), ...ahead.map((s, i) => ({ ...s, cls: i === 0 ? "is-next" : "" }))] : trip.stops.slice(-8).map((s) => ({ ...s, cls: "is-past" }));
+      const list = document.createElement("div");
+      list.className = "stops";
+      list.style.setProperty("--lc", colour);
+      for (const s of shownStops) {
+        const r = document.createElement("div");
+        r.className = "stop" + (s.cls ? " " + s.cls : "");
+        const nm = Object.assign(document.createElement("span"), { className: "stop-name", textContent: s.name });
+        if (s.platform) nm.append(Object.assign(document.createElement("small"), { className: "dep-note", textContent: " · " + tr("Steig {p}", { p: s.platform }) }));
+        const lateCls = s.cancelled ? " is-late" : (Math.abs(s.delay) >= 2 ? (s.delay > 0 ? " is-late" : " is-early") : "");
+        const tm = Object.assign(document.createElement("span"), { className: "stop-time" + lateCls, textContent: s.cancelled ? "×" : (s.estTime || s.schedTime) });
+        if (!s.cancelled && Math.abs(s.delay) >= 2 && s.schedTime && s.schedTime !== s.estTime) {
+          tm.prepend(Object.assign(document.createElement("s"), { className: "stop-plan", textContent: s.schedTime }));
+        }
+        r.append(Object.assign(document.createElement("span"), { className: "stop-dot" }), nm, tm);
+        list.append(r);
+      }
+      const notes = [];
+      const end = trip.stops[trip.stops.length - 1];
+      if (end && !end.past) {
+        notes.push(Object.assign(document.createElement("p"), { className: "stop-end", textContent: tr("Endstation {stop}", { stop: end.name }) + (end.estTime ? " · " + end.estTime : "") }));
+      }
+      const srcEl = Object.assign(document.createElement("p"), { className: "stop-src", textContent: tr("{src}, ohne Gewähr.", { src: trip.source }) });
+      $("cardAddr").hidden = true;
+      $("cardSrc").hidden = true;
+      $("cardDeps").replaceChildren(...notes, list, srcEl);
+      $("cardDeps").hidden = false;
+    }
+  }).catch(() => {});
 }
 
 let rentalsM = null, rentalsProm = null;

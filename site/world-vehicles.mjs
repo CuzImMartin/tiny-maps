@@ -137,6 +137,8 @@ export function startWorldVehicles(map, { active, onTap } = {}) {
       const kind = modeKind(p.vehicleType || p.mode, p.category);
       items.set(id, {
         id,
+        tripId: p.tripId || (typeof f.id === "string" ? f.id : ""),
+        operator: p.operator || "",
         p0: prev?.cur || c,
         p1: c,
         cur: prev?.cur || c,
