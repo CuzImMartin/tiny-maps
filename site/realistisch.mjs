@@ -16,6 +16,9 @@
    How much of it runs follows the power setting (tier): "60" and "30" all of it (fewer trees on "30"), "eco" (or
    data saving, or the cool mode) the photo at half its resolution, no trees, no roof lids, coarser heights. */
 
+// the houses' walls and roofs (site/fassaden.mjs)
+const { makeFassaden } = await import(new URL("./fassaden.mjs" + new URL(import.meta.url).search, import.meta.url).href);
+
 // the heights: Mapterhorn open elevation tiles (Copernicus GLO-30 + high-res national LiDAR in Austria/Alps;
 // 512 px WebP Terrarium). No key, CORS for everyone, Attribution: © Mapterhorn (mapterhorn.com/attribution)
 export const DEM = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
@@ -608,7 +611,7 @@ function makeRoofs(map, { state, keyedNow }) {
 /* ---------- the look ----------
    src: site/miniatur.mjs (the photos' addresses, the cut along Austria's border on the world map); tier, cool: the
    power setting and the cool mode; now: the clock (ms); onSources: which sources are on the screen, for their credits */
-export function startRealistisch(map, { src, tier = () => "30", cool = () => false, now = () => Date.now(), onSources = () => {}, onLight = () => {}, onTerrain = () => {}, outside = null, world = false, addProtocol = null, border = null } = {}) {
+export function startRealistisch(map, { src, tier = () => "30", cool = () => false, now = () => Date.now(), onSources = () => {}, onLight = () => {}, onTerrain = () => {}, outside = null, world = false, addProtocol = null, border = null, bkm = () => null, lowered = () => false, onWalls = () => {} } = {}) {
   const clip = world && border && src.clipProtocol?.(addProtocol);
   const AT_TILES = clip ? src.region("at", src.BASEMAP, border) : src.BASEMAP;
   const low = () => tier() === "eco" || cool();
@@ -623,7 +626,10 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
   };
   const keyed = () => !state.fly && state.view !== "ego" && state.view !== "side" && !low() && inAt();
   const shown = (id) => map.getLayer(id) && (map.getLayoutProperty(id, "visibility") || "visible") === "visible";
-  const roofsPass = makeRoofs(map, { state, keyedNow: () => state.on && keyed() && map.getZoom() >= 13.6 && Object.keys(HOUSES).some((id) => shown(capOf(id))) });
+  // the houses close up: one layer of our own, each wall once (site/fassaden.mjs). While it stands in for them,
+  // MapLibre's houses and their lids are not drawn (they stay in the map, for a tap on a house and the like)
+  const fas = makeFassaden(map, { state, low, sharp: () => tier() === "60", keyed: () => state.on && keyed() && map.getZoom() >= 13.6, bkm, lowered, onCover: () => { cover(); onWalls(); map.triggerRepaint(); } });
+  const roofsPass = makeRoofs(map, { state, keyedNow: () => state.on && keyed() && map.getZoom() >= 13.6 && (fas.covering || Object.keys(HOUSES).some((id) => shown(capOf(id)))) });
   let sky0, light0, demMax = 0, timer = 0, lidsKeyed = null, litDone = null;
 
   /* the map's own layers as this look shows them; what they were is kept to switch back (as Miniatur does) */
@@ -713,6 +719,18 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     }
     lidsKeyed = keyed(); litDone = state.lit;
     syncHouses();
+    fas.sync();
+  }
+  function cover() {
+    if (!state.on) return;
+    const c = fas.covering;
+    for (const id of Object.keys(HOUSES)) {
+      if (!map.getLayer(id)) continue;
+      const k = `${id}|paint|fill-extrusion-opacity`;
+      if (c) { if (map.getPaintProperty(id, "fill-extrusion-opacity") !== 0) keep(id, "paint", "fill-extrusion-opacity", 0); }
+      else if (kept.has(k)) { map.setPaintProperty(id, "fill-extrusion-opacity", kept.get(k)); kept.delete(k); }
+    }
+    syncHouses();
   }
   // the lids follow their houses (Wien's own model swaps the tiles' houses out, the flat view puts them away)
   function syncHouses() {
@@ -720,19 +738,22 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     for (const id of Object.keys(HOUSES)) {
       const cap = capOf(id);
       if (!map.getLayer(id) || !map.getLayer(cap)) continue;
-      const f = map.getFilter(id), vis = map.getLayoutProperty(id, "visibility") || "visible";
+      const f = map.getFilter(id), vis = fas.covering ? "none" : map.getLayoutProperty(id, "visibility") || "visible";
       if (JSON.stringify(map.getFilter(cap) ?? null) !== JSON.stringify(f ?? null)) map.setFilter(cap, f);
       if ((map.getLayoutProperty(cap, "visibility") || "visible") !== vis) map.setLayoutProperty(cap, "visibility", vis);
     }
     // (keep trees and roofs over the houses and under the route, also after Vienna's model came in)
     const order = map.getLayersOrder(), rc = order.indexOf("route-casing");
     if (rc > 1 && map.getLayer("real-trees") && map.getLayer("real-roof") && (order[rc - 1] !== "real-trees" || order[rc - 2] !== "real-roof")) { map.moveLayer("real-roof", "route-casing"); map.moveLayer("real-trees", "route-casing"); }
+    // (our houses under the roofs' pass, which gives their key-coloured tops the photo)
+    if (map.getLayer("real-fassaden") && map.getLayer("real-roof")) { const o = map.getLayersOrder(); if (o.indexOf("real-fassaden") > o.indexOf("real-roof")) map.moveLayer("real-fassaden", "real-roof"); }
   }
   const onStyle = () => {
     if (!state.on) return;
     for (const id of HIDE) if (map.getLayer(id) && (map.getLayoutProperty(id, "visibility") || "visible") !== "none") keep(id, "layout", "visibility", "none");
     styleChurches(false);
     if (!low() && Object.keys(HOUSES).some((id) => map.getLayer(id) && !map.getLayer(capOf(id)))) restyle(); else syncHouses();
+    if (fas.covering && Object.keys(HOUSES).some((id) => map.getLayer(id) && map.getPaintProperty(id, "fill-extrusion-opacity") !== 0)) cover();
     lifts();
   };
 
@@ -911,6 +932,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
       paint: { "fill-color": "#070A18", "fill-antialias": false, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 7, a, 8.5, 0] } }, before);
     // Draw 3D trees BEFORE real-roof so they share the active 3D depth pass (no extra 4K MSAA depth reload/store!)
     // and real-roof's chroma-key naturally preserves green tree crowns in front of roofs.
+    put(fas.layer, map.getLayer("route-casing") ? "route-casing" : undefined);
     put(trees.layer, map.getLayer("route-casing") ? "route-casing" : undefined);
     put(roofsPass.roof, map.getLayer("route-casing") ? "route-casing" : undefined);
     restyle(); terrain(); movedAt = 0; onMove(); dayKey = ""; daylight(true);
@@ -926,7 +948,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     map.off("styledata", onStyle); map.off("moveend", onMove); map.off("moveend", onDayMove); map.off("sourcedata", onTile);
     if (state.terrain) { try { map.setTerrain(null); } catch { /* gone already */ } state.terrain = false; state.lift = 0; }
     lidsKeyed = null;
-    for (const id of ["real-night0", "real-night-6", "real-night-12", "real-night-18", "real-trees", "real-roof", "real-grab", "real-aussen", "real-ortho-wien", "real-ortho", "real-ortho-far", "real-s2", "real-bm", ...Object.keys(HOUSES).map(capOf)]) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of ["real-night0", "real-night-6", "real-night-12", "real-night-18", "real-fassaden", "real-trees", "real-roof", "real-grab", "real-aussen", "real-ortho-wien", "real-ortho", "real-ortho-far", "real-s2", "real-bm", ...Object.keys(HOUSES).map(capOf)]) if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource("real-dem")) map.removeSource("real-dem");
     if (map.getSource("real-night")) map.removeSource("real-night");
     restore();
@@ -940,13 +962,19 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     get on() { return state.on; },
     // whether the roof pass gives key-coloured pixels the photo's roof in this frame (see Miniatur's), and the drawn
     // colours' brightness at this hour (1 by day, down to 0.25 at night: tone)
-    get keyed() { return state.on && keyed() && map.getZoom() >= 13.6 && Object.keys(HOUSES).some((id) => shown(capOf(id))); },
+    get keyed() { return state.on && keyed() && map.getZoom() >= 13.6 && (fas.covering || Object.keys(HOUSES).some((id) => shown(capOf(id)))); },
+    // the houses' facades are this look's own (not while flying along, while navigating with the houses lowered and
+    // to save power: site/boden.mjs's then),
+    // the houses changed (Vienna's model came or went, a landmark took a house's place), and what is drawn of them
+    get walls() { return state.on && fas.available && !state.fly && !low() && !lowered(); },
+    houses() { if (state.on) { fas.changed(); onWalls(); } },
+    get fassaden() { return fas.stats; },
     get lit() { return state.lit; },
     national: [],
     // which view the camera is in: "ego" (a driver's cab or the vehicle's front), "side", or none; and whether it
     // flies along with an aircraft (false, "chase", "cockpit"): the sky's haze, the photos' layers and the terrain follow
-    view(v) { v = v || null; if (v === state.view) return; state.view = v; if (state.on) { if (lidsKeyed !== keyed()) restyle(); daylight(); } },
-    fly(v) { v = v || false; if (v === state.fly) return; const was = !!state.fly; state.fly = v; if (state.on) { if (was !== !!v) { restyle(); terrain(); } onMove(); daylight(); map.triggerRepaint(); } },
+    view(v) { v = v || null; if (v === state.view) return; state.view = v; if (state.on) { if (lidsKeyed !== keyed()) restyle(); daylight(); fas.sync(); map.triggerRepaint(); } },
+    fly(v) { v = v || false; if (v === state.fly) return; const was = !!state.fly; state.fly = v; if (state.on) { if (was !== !!v) { restyle(); terrain(); onWalls(); } onMove(); daylight(); fas.sync(); map.triggerRepaint(); } },
     // how many metres the camera and the aircraft are lifted by while the terrain is on (0 otherwise): the land's height
     // under the aircraft, followed at once on the ground and eased higher up (h: its height over the ground, dt: seconds)
     flyLift(lng, lat, h, dt) {

@@ -24,6 +24,27 @@ How to keep this file current:
   deploy.
 -->
 
+## 2026-12-12
+
+<!-- highlights
+big de: Realistisch: Häuser mit sauberen Fassaden ohne Doppelbilder, Fenster passen zwischen jede Hausecke, abends leuchten Zimmer und Schaufenster
+    en: Realistic: houses with clean facades and no doubled windows, windows fit between every corner, rooms and shop windows light up in the evening
+de: Fahrersicht in Bim, Bus und U-Bahn: Häuser stehen fest auf der Straße, mit Sockel, Geschäften und Dunst in der Ferne
+    en: Driver's view in tram, bus and U-Bahn: houses stand firmly on the street, with plinths, shops and haze in the distance
+-->
+
+The houses of the Realistic look, drawn anew. Releases from v1.0.102 on.
+
+**Maps**
+- Realistic look (`Realistisch`): the houses are drawn in a new way from street level up to the city view. Every wall is drawn once, so facades no longer appear doubled, cut at tile edges or shifting while you zoom and move, in Vienna and everywhere else. Windows fit whole between the corners of each wall and storeys fit whole under the cornice; houses come as Gründerzeit, Gemeindebau, post-war, glass and low workshop buildings, with shop fronts and gates on the ground floor.
+- Toward the evening rooms light up one by one, shop windows glow onto the pavement, and far houses fade into the haze. By day a soft shade at the foot of each wall lets the houses stand on the street.
+
+**Public transport**
+- Riding along in the driver's view with Vienna's detailed buildings on: the houses ahead are loaded before they come into sight, and the view is made of about a ninth of the triangles it was made of before.
+
+**Fixes**
+- World pages (Berlin and the others) no longer fail to start when "Detaillierte Gebäude" was switched on in Vienna before.
+
 ## 2026-12-10
 
 <!-- highlights
@@ -37,7 +58,7 @@ big de: Berlin: U-Bahn, S-Bahn, Tram und Bus fahren live auf der Karte, inklusiv
     en: Berlin: U-Bahn, S-Bahn, trams and buses move live on the map, including yellow double-decker buses and tunnels
 -->
 
-Berlin live public transport and five new map styles. Releases from v1.0.100 on.
+Berlin live public transport and five new map styles. Releases v1.0.100 to v1.0.101.
 
 **Maps**
 - Five new map styles in the settings (`Kartenstil`), each with its own map palette, building roofs, radar and matching HUD: Vektor (glowing phosphor lines on black), Pergament (hand-coloured cadastral plan with carmine roofs and a red dashed route), Aufbau (pastel blocks whose roof colour shows building height), Kartentisch (printed topographic map with wooden blocks and index-card panels) and Pixel (chunky 16-bit pixels with classic RPG dialogue boxes). All five are drawn directly from the map tiles and load no extra data

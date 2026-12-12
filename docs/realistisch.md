@@ -12,7 +12,7 @@ look is chosen; `site/app.js` switches it on in `applyLook`.
 | --- | --- | --- |
 | Ground | the aerial photo as it is, no pass over the picture: basemap.at's orthophoto, the City of Vienna's own from zoom 18.6, on the world map Blue Marble and Sentinel-2 cloudless 2016 | the same tiles and hosts as Miniatur |
 | Streets close up | "Straßen und Fassaden im Detail" (`site/boden.mjs`) comes with the look, in the tones of a real street (`PAL.real`): asphalt, markings, kerbs, zebra crossings, facades from zoom 17 | OpenStreetMap |
-| Houses | plaster tones in the day's light, and a roof lid per house. From above every lid wears the photo of its own roof (two small passes, see below); in the cab, beside a vehicle and while flying along the lids have plain roof colours | the tiles' houses, Vienna's building model |
+| Houses | from zoom 15 a layer of our own (`site/fassaden.mjs`, see "The houses" below): every wall once, with whole windows between its corners and whole storeys under its cornice, in five kinds (Gründerzeit/Altbau, Gemeindebau, Nachkrieg, Glas, Hof and Gewerbe), lit rooms and shop windows toward the night. From above every roof wears the photo of its own roof (two small passes, see below); in the cab and beside a vehicle the roofs have plain colours. Further out, while flying along, while navigating and to save power: MapLibre's houses in plaster tones with a roof lid | the tiles' houses, Vienna's building model |
 | Land's height | MapLibre's terrain, only while flying along (chase camera, cockpit) | Terrain Tiles on AWS |
 | Sky, haze, light | from the sun's height and bearing at the view's middle, worked out in the browser once a minute: day, golden hour, dusk, night; the photo darkens with it, the drawn streets, facades and walls in steps of 15 % | nothing fetched |
 | Trees | one small tree drawn for all in one instanced call, scattered over the woods and parks of the map's own tiles around the view's middle | OpenStreetMap |
@@ -31,6 +31,68 @@ The roofs from above: the lids are drawn in a key colour that carries their heig
 copied before streets and houses are drawn over it, and one pass after the houses gives each key pixel the photo's
 colour at the point on the ground straight below it (the method of Miniatur's roofs). It needs flat ground, so it
 runs only while the terrain is off, and not in the cab (no roof top is in sight there).
+
+## The houses (phase 2, December 12, 2026)
+
+Until now a house was four MapLibre extrusion layers on one footprint (ground floor, patterned wall, parapet, roof
+lid), its windows a picture tiled along each ring. Facades came out double, cut and shifting, and no change to the
+layers could end it, for three reasons found in the running page:
+
+1. **MapLibre cuts every house again at every zoom.** The bundled MapLibre (6.21) reparses the tiles' last zoom for
+   each zoom above it (`reparseOverscaled`): a house is handed out in pieces, one per tile of the zoom shown, each
+   reaching a little over its tile's edge. Both pieces draw the strip where they overlap, each with the window
+   picture starting where its own cut begins: two window grids in one plane, and another cut at the next zoom.
+2. **Vienna's building model shares walls.** In four cells of the inner city 54 % of all walls (95,696 of 176,906)
+   lie between two parts, half of them wholly inside a neighbour, and bay windows, balconies and roof steps stand as
+   parts of their own a metre in front of the wall, each with a window grid of its own.
+3. **A tiled picture knows nothing of the wall.** It ends where the wall ends: half a window at a corner, half a
+   storey at the top.
+
+`site/fassaden.mjs` draws the houses itself, as one custom layer with one material, and MapLibre's house layers are
+not drawn while it does (they stay in the map at no opacity: a tap on a house and the sight lines still ask them).
+
+- **Each wall once** (`site/fassaden-bau.mjs`, in a worker, about 0.1 s for a cell of Vienna's model): a wall two
+  parts share is left out where the neighbour covers it and kept only above or below; the same wall given twice is
+  drawn once; a house in tile pieces is cut exactly along its tiles' edges, the cut gets no wall, and the facade's
+  pieces are joined to one run again. The four cells above: 135,629 walls left of 176,906, none of them twice.
+- **Windows that fit.** The straight pieces of a facade are one run; the vertex shader fits whole bays between two
+  piers and whole storeys between ground floor and cornice. A small or floating part takes the plaster and the
+  storeys of the house it is attached to.
+- **One material.** One bay of one storey of every kind, and one bay of every ground floor (shop front, gate,
+  window), are drawn once by a shader into two texture arrays of 22 layers, 256 px, with mip levels (about 15 MB on
+  the graphics chip; the tiled pictures of before were 100 MB and more of page memory). A picture holds what is the
+  same on all houses, how much of the house's plaster shows and how much of its second colour, so one picture serves
+  every house. A wall's pixel is two lookups, the sun's light, the sky in the glass, the room's lamp by night (each
+  window its own number), the shop windows' glow, the shade at the foot of the wall and under the eave, the haze.
+- **The pavement.** Close up a strip along every wall that stands on the ground: the house's shade by day, the
+  glow of its ground floor by night.
+- **Streaming.** A cell is 3 by 3 pieces; from street level only the pieces in the view are drawn, from a cab only
+  the low roofs, nothing beyond 2.1 km. A new cell comes in over a third of a second. Riding or following, Vienna's
+  cells 600 m and 1.2 km ahead are loaded before they come into sight (`nearCells` in `app.js`).
+
+Measured (`scripts/perf_check.mjs`, phone screen, look Realistisch, the tiles' houses, sun at 38 degrees; software
+rendering in the sandboxed test browser, so the times are not a phone's or a graphics card's):
+
+| View | Draw calls | Triangles | Budget |
+| --- | --- | --- | --- |
+| Riding along, from above | 214 to 205 | 82,161 to 36,228 | 400, 400,000 |
+| The driver's view | 371 to 270 | 152,067 to 41,836 | 500, 600,000 |
+
+With Vienna's building model on (960 by 540, a tram on the Ring): the driver's view 410 calls and 2,553,168
+triangles before, 371 and 289,818 now; beside the tram 463 and 2,108,441 before, 449 and 253,848 now.
+
+Not measured: the time per frame on a graphics chip. The test browser in this sandbox has no graphics card; there
+the new material takes about three times the old patterns' time per frame (two filtered lookups a pixel instead of
+one plain one, worked out on the processor). Read it on a phone and a desktop card before calling it 60 frames.
+
+Known flaws: the facade's kind and plaster are guessed from the place, the height and the house's number, not from
+what stands there; a wall that follows a curve in short pieces has piers and no windows; a house whose tile next
+door is not loaded yet shows a wall less until it is; the low roofs of the arches under the U6 show on its track bed
+from the cab; the landmarks' own walls still shimmer at a flat angle (`site/landmarks.mjs`).
+
+```
+node scripts/test_fassaden.mjs [cells of Vienna's model, as 1636_4820 ...]
+```
 
 ## Why not three.js
 
@@ -68,7 +130,8 @@ By the power setting (the Öffis' motion) and the cool mode:
 | Part | 60 fps | Flüssig (default) | Sparsam, data saving, cool mode |
 | --- | --- | --- | --- |
 | Photo | full resolution from zoom 15, half below | the same | half resolution at every zoom |
-| Roofs | lids, wearing the photo from above | the same | no lids |
+| Houses | our own layer from zoom 15, its pictures filtered eightfold at a flat angle | the same, fourfold | MapLibre's houses in plain plaster |
+| Roofs | wearing the photo from above | the same | no lids |
 | Terrain while flying | heights to zoom 12, mesh 64 by 64 a tile, from a cockpit to 70 km | the same | heights to zoom 10, mesh 32 by 32, to 45 km |
 | Trees | up to 1,400 within 500 m | up to 800 within 350 m | none |
 
@@ -111,8 +174,8 @@ While flying, the photo is first drawn into the land's own tiles and those are l
 filtering of the photo's tiles (anisotropy on raster sources) therefore does not reach the ground in a flight; what
 sharpens it there is the full-resolution photo (four times the tiles) or filtering on the land's pictures.
 
-Known flaws of phase 1: the cab's view is the weakest (the photo is coarse from two metres up, the drawn streets
-are flat tones, no street trees, nothing casts a shadow); where a drawn square meets the photo a seam can show;
+Known flaws of phase 1 (the houses' since phase 2, see above): the cab's view is the weakest (the photo is coarse
+from two metres up, no street trees, nothing casts a shadow); where a drawn square meets the photo a seam can show;
 runways and taxiways keep the game map's pale fills over the photo; toward dusk the facades stay brighter than the
 street; an aircraft and the vehicles are not dimmed at night.
 
@@ -141,8 +204,9 @@ Mpx/s, 500 draw calls, 600,000 triangles). In the order of what a frame gains:
    for the city) under `site/data/wien/`, loaded for the nine cells round the camera. The trees' layer exists (one
    instanced call); the register replaces the scatter in parks and adds the avenues, the Ring first. Elsewhere
    OpenStreetMap's `natural=tree` the same way.
-2. **Facades near the camera.** Today's facades are patterns on MapLibre's extrusions (`site/boden.mjs`): one
-   picture per house style, tiled, lit by one light. Next a layer of our own for the houses within about 150 m:
+2. **Facades near the camera.** Done on December 12, 2026 for all houses from zoom 15 ("The houses" above); what
+   is left of this point: the wall's colour from the photo or `building:colour` (the tiles' `colour` is used where
+   they carry it), a shadow side by the houses' heights. As it was planned: a layer of our own for the houses within about 150 m:
    window rows by floor height (about 3 m, taller in the Gründerzeit blocks inside the Gürtel), a ground floor of
    shop fronts, a cornice at the eave, the wall's colour from the photo's roof sample beside it or OpenStreetMap's
    `building:colour`, the sun's side lit and the other in shade, a dark band at the foot of the wall (ambient

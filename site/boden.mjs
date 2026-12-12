@@ -169,7 +169,7 @@ const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((a[1] * Ma
 const inRing = ([x, y], r) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) o = !o; } return o; };
 // guertel, wien, stadt (an old town centre), west (the Alps from Vorarlberg to Salzburg's mountains), land; abroad
 // (the world map, London, Oslo, Helsinki) neither Viennese nor Tyrolean
-function zoneAt(p) {
+export function zoneAt(p) {
   if (p[0] < 9.5 || p[0] > 17.2 || p[1] < 46.35 || p[1] > 49.05) return "ausland";
   if (inRing(p, GUERTEL)) return "guertel";
   if (metres(p, WIEN) < 9000) return "wien";
@@ -923,7 +923,8 @@ const centred = ["any", ["match", ["get", "class"], ["primary", "trunk", "motorw
 const marked = ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary"], true, false];
 const fade = (z) => ["interpolate", ["linear"], ["zoom"], z, 0, z + 0.6, 1];
 
-export function startBoden(map, { look = () => "spiel", tier = () => "30", bimRails = () => false } = {}) {
+// walls(): the look draws the houses' facades itself (Realistisch, site/fassaden.mjs): no patterns on them here
+export function startBoden(map, { look = () => "spiel", tier = () => "30", bimRails = () => false, walls = () => false } = {}) {
   let on = false, curLook = null, curTier = null, facadesOn = false, z0 = -1, zone = "land";
   const here = () => { const c = map.getCenter(); return zoneAt([c.lng, c.lat]); };
   const added = new Set();
@@ -1291,7 +1292,7 @@ export function startBoden(map, { look = () => "spiel", tier = () => "30", bimRa
   // the facades stay permanently on across all 3D zoom levels in Realistisch (zero loading/unloading while zooming!)
   function wantFacades() {
     if (lowPower()) return false;
-    if (facadesOnly()) return true;
+    if (facadesOnly()) return !walls();
     const z = map.getZoom();
     return facadesOn ? z >= FACADES_OFF : z >= FACADES_FROM;
   }

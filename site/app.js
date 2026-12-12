@@ -886,6 +886,12 @@ function nearCells(pad = 0) {
   const out = [];
   for (let cx = Math.floor(w / BKM_CELL) - pad; cx <= Math.floor(e / BKM_CELL) + pad; cx++)
     for (let cy = Math.floor(s / BKM_CELL) - pad; cy <= Math.floor(n / BKM_CELL) + pad; cy++) out.push(cx + "_" + cy);
+  // (a camera that rides, follows or navigates: the cells it is heading for too, 600 m and 1.2 km on, so the houses
+  // ahead stand before they come into sight)
+  if (z >= 16.5 && camLed()) {
+    const br = map.getBearing() * Math.PI / 180;
+    for (const d of [600, 1200]) { const k = Math.floor((c.lng + Math.sin(br) * d / kx) / BKM_CELL) + "_" + Math.floor((c.lat + Math.cos(br) * d / ky) / BKM_CELL); if (!out.includes(k)) out.push(k); }
+  }
   // (at most the 64 nearest the middle)
   const mx = c.lng / BKM_CELL, my = c.lat / BKM_CELL, d = (k) => { const [x, y] = k.split("_").map(Number); return (x + 0.5 - mx) ** 2 + (y + 0.5 - my) ** 2; };
   return out.length > 64 ? out.sort((a, b) => d(a) - d(b)).slice(0, 64) : out;
@@ -903,8 +909,11 @@ function houseFilter() {
 }
 let bkmActive = false;
 const bkmIn = new Map();   // the cells now in the map's source, with their parts' ids
+// (the look Realistisch draws the houses itself, site/fassaden.mjs: told when they changed; set where the look starts)
+let housesChanged = null;
 function bkmUpdate() {
   const z = map.getZoom(), c = map.getCenter(), on = bkmOn && z >= 14.5 && inWien([c.lng, c.lat]);
+  if (on !== bkmActive) queueMicrotask(() => housesChanged?.());
   bkmActive = on;
   // the tiles' houses step aside where the city's model stands; the church models stay (with roofs and spires, finer
   // than the model's blocks), and the model's parts inside a church are left out
@@ -938,7 +947,7 @@ function bkmUpdate() {
     const add = [], remove = [];
     for (const [k, ids] of bkmIn) if (!ready.includes(k)) { remove.push(...ids); bkmIn.delete(k); }
     for (const k of ready) if (!bkmIn.has(k)) { const fs = bkmCells.get(k).filter((f) => !inChurch(f) && !landmarks?.covers(f)); add.push(...fs); bkmIn.set(k, fs.map((f) => f.id)); }
-    if (add.length || remove.length) src.updateData({ add, remove });
+    if (add.length || remove.length) { src.updateData({ add, remove }); housesChanged?.(); }
     if (bkmCells.size > 120) for (const k of bkmCells.keys()) if (!want.includes(k) && !bkmIn.has(k) && Array.isArray(bkmCells.get(k))) bkmCells.delete(k);
   };
   // (each part an id from its cell and its place in it)
@@ -4380,7 +4389,9 @@ function syncWorldVehicles() {
 
 /* ---------- live from Vienna: disruptions and lifts out of order (Wiener Linien), free bikes (WienMobil Rad), roadworks
    (Stadt Wien). Each comes through the Worker, a minute old at most (roadworks half an hour), and only for places in Wien. */
-const inWien = (p) => { const b = CITIES.wien?.bounds; return !!(b && p && p[0] > b[0][0] && p[0] < b[1][0] && p[1] > b[0][1] && p[1] < b[1][1]); };
+// (a function declaration, known from the file's first line: the buildings' code further up asks it at the map's first
+// move, which on a world page with "Detaillierte Gebäude" on came before this line was reached and stopped the page)
+function inWien(p) { const b = CITIES.wien?.bounds; return !!(b && p && p[0] > b[0][0] && p[0] < b[1][0] && p[1] > b[0][1] && p[1] < b[1][1]); }
 const liveJson = (name, ttl) => api(`/api/${name}`, ttl, true).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const plainName = (n) => (n || "").toLowerCase().replace(/\b(s\+u|u|s|bahnhof|bhf|station)\b/g, "").replace(/[^a-zäöüß]/g, "");
 function liveNote(kind, lines, text) {
@@ -12570,6 +12581,7 @@ function navLook(on) {
       map.setPaintProperty("haus-3d", "fill-extrusion-base", on ? ["*", ["coalesce", ["get", "render_min_height"], 0], NAV_K] : ["coalesce", ["get", "render_min_height"], 0]);
     }
     if (map.getLayer("sn-strasse")) map.setLayoutProperty("sn-strasse", "symbol-spacing", on ? 700 : ["interpolate", ["linear"], ["zoom"], 17, 160, 18.5, 400]);
+    housesChanged?.();
   } catch (err) { console.warn("nav look", err); }
 }
 function stopNav(arrived = false, fromApp = false) {
@@ -14034,7 +14046,12 @@ const LOOKS = {
       const m = await import(`./realistisch.mjs?v=${V}`).catch(() => null);
       if (!m) return;
       real ??= m.startRealistisch(map, { src: photos, tier: lookTier, cool, onSources: (s) => miniCredits(s), onLight: () => bodenApply(), onTerrain: (on) => air?.groundLine?.(!on), world: WORLD, addProtocol: maplibregl.addProtocol,
-        border: `/data/at/outline.json?v=${DV}`, outside: lookOutside() });
+        border: `/data/at/outline.json?v=${DV}`, outside: lookOutside(),
+        // (its own houses, site/fassaden.mjs: Vienna's building model as the map shows it now, without the parts a
+        // church's or a landmark's model stands in for; MapLibre's lowered houses while navigating)
+        bkm: () => (bkmActive ? { keys: [...bkmIn.keys()], parts: (k) => { const l = bkmCells.get(k); return Array.isArray(l) ? l.filter((f) => !inChurch(f) && !landmarks?.covers(f)) : null; } } : null),
+        lowered: () => !!nav.on, onWalls: () => bodenApply() });
+      housesChanged = () => real?.houses();
       if (new URLSearchParams(location.search).has("test")) window.__real = real;
     },
     enter(l) { l.fly(flying ? flying.view || "chase" : false); l.view(riding?.ego ? "ego" : riding?.side ? "side" : null); },
@@ -14106,7 +14123,8 @@ function maybeBoden() {
   if (!bodenOn() || boden || bodenLoading || UNDERLAY_MODE || (lookOn() !== "real" && map.getZoom() < 15.5) || !map.getLayer("haus-3d")) return;
   bodenLoading = true;
   import(`./boden.mjs?v=${V}`).then((mod) => {
-    boden = mod.startBoden(map, { look: () => LOOKS[lookOn()].boden?.() ?? lookOn(), tier: () => (saveData() ? "eco" : localStorage.getItem("tv-fps") || "30"), bimRails: () => bimRails });
+    boden = mod.startBoden(map, { look: () => LOOKS[lookOn()].boden?.() ?? lookOn(), tier: () => (saveData() ? "eco" : localStorage.getItem("tv-fps") || "30"), bimRails: () => bimRails,
+      walls: () => lookOn() === "real" && !!real?.walls });
     boden.apply();
   }).catch((err) => { console.warn(err); bodenLoading = false; });
 }
@@ -14358,6 +14376,7 @@ async function loadChurches() {
   } else map.getSource("kirchen").setData({ type: "FeatureCollection", features: churches.feats });
   // (a match is a lookup per building; "in" over thousands of ids was a scan)
   map.setFilter("haus-3d", houseFilter());
+  housesChanged?.();
   bkmShown = ""; bkmUpdate();   // the city's model leaves out the new churches' place
 }
 onViewIdle(loadChurches);
@@ -14385,7 +14404,7 @@ function maybeLandmarks() {
       style: landmarkStyle,
       // a model ready: the tiles' houses and the building model's parts it stands in for step aside
       // (a model just loaded; without one, only more of the tiles' houses found under the models)
-      onReady: (lm) => { if (map.getLayer("haus-3d") && !bkmActive) map.setFilter("haus-3d", houseFilter()); if (lm) { bkmShown = ""; bkmUpdate(); } },
+      onReady: (lm) => { if (map.getLayer("haus-3d") && !bkmActive) map.setFilter("haus-3d", houseFilter()); if (lm) { bkmShown = ""; bkmUpdate(); } housesChanged?.(); },
       onTap: landmarkCard,
       tiles: { source: "omt", layer: "building", house: "haus-3d" },
     });
