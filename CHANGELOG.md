@@ -27,22 +27,27 @@ How to keep this file current:
 ## 2026-12-12
 
 <!-- highlights
+big de: Über 120 Städte mit Live-Öffis weltweit, dazu weltweite Live-Fahrzeuge, Zwischenhalte und Leihräder auf der Karte
+    en: Over 120 cities with live public transport worldwide, plus global live vehicles, intermediate stops and bike sharing on the map
 big de: Realistisch: Häuser mit sauberen Fassaden ohne Doppelbilder, Fenster passen zwischen jede Hausecke, abends leuchten Zimmer und Schaufenster
     en: Realistic: houses with clean facades and no doubled windows, windows fit between every corner, rooms and shop windows light up in the evening
 de: Fahrersicht in Bim, Bus und U-Bahn: Häuser stehen fest auf der Straße, mit Sockel, Geschäften und Dunst in der Ferne
     en: Driver's view in tram, bus and U-Bahn: houses stand firmly on the street, with plinths, shops and haze in the distance
 -->
 
-The houses of the Realistic look, drawn anew. Releases from v1.0.102 on.
+Over 120 live public transport cities worldwide, global live vehicles and bike sharing, and the houses of the Realistic look drawn anew. Releases from v1.0.102 on.
+
+**Public transport**
+- 109 more cities with live public transport across Europe, North America and Australia/Asia (124 live cities in total), reachable directly from the globe pins and the live cities drawer in one tap.
+- Global live vehicles, intermediate stops with platforms and delays, route shapes and bike-sharing stations worldwide (via `@martiinhier` / `cuzimmartin.dev`), covering countries such as Switzerland, Norway, France and more even outside the dedicated city feeds.
+- Riding along in the driver's view with Vienna's detailed buildings on: the houses ahead are loaded before they come into sight, and the view is made of about a ninth of the triangles it was made of before.
 
 **Maps**
 - Realistic look (`Realistisch`): the houses are drawn in a new way from street level up to the city view. Every wall is drawn once, so facades no longer appear doubled, cut at tile edges or shifting while you zoom and move, in Vienna and everywhere else. Windows fit whole between the corners of each wall and storeys fit whole under the cornice; houses come as Gründerzeit, Gemeindebau, post-war, glass and low workshop buildings, with shop fronts and gates on the ground floor.
 - Toward the evening rooms light up one by one, shop windows glow onto the pavement, and far houses fade into the haze. By day a soft shade at the foot of each wall lets the houses stand on the street.
 
-**Public transport**
-- Riding along in the driver's view with Vienna's detailed buildings on: the houses ahead are loaded before they come into sight, and the view is made of about a ninth of the triangles it was made of before.
-
 **Fixes**
+- Contrast and legibility fixes across all nine map styles (including dark flight-card headers and live departure badges on light styles).
 - World pages (Berlin and the others) no longer fail to start when "Detaillierte Gebäude" was switched on in Vienna before.
 
 ## 2026-12-10

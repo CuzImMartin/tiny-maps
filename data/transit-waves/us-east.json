@@ -1,0 +1,516 @@
+{
+ "wave": "us-east",
+ "raw": {
+  "us-stl-metro": {
+   "credit": "Metro Transit St. Louis (Bi-State Development)",
+   "licence": "Metro Transit St. Louis GTFS Terms of Use",
+   "every": 30000,
+   "url": "https://www.metrostlouis.org/RealTimeData/StlRealTimeVehicles.pb"
+  },
+  "us-sorta": {
+   "credit": "Metro / Southwest Ohio Regional Transit Authority (SORTA)",
+   "licence": "SORTA/Metro Developer Data licence",
+   "every": 30000,
+   "url": "https://tmgtfsprd.sorttrpcloud.com/TMGTFSRealTimeWebService/vehicle/vehiclepositions.pb"
+  },
+  "us-cttransit": {
+   "credit": "CTtransit / Connecticut Department of Transportation",
+   "licence": "CTtransit GTFS Data Terms of Use",
+   "every": 30000,
+   "url": "https://cttprdtmgtfs.ctttrpcloud.com/TMGTFSRealTimeWebService/Vehicle/VehiclePositions.pb"
+  },
+  "us-dta": {
+   "credit": "Duluth Transit Authority (DTA)",
+   "licence": "Duluth Transit Authority developer Terms of Use",
+   "every": 30000,
+   "url": "https://duluthtransit.com/gtfsrt/Vehicle/VehiclePositions.pb"
+  },
+  "us-gpmetro": {
+   "credit": "Greater Portland Transit District (Metro)",
+   "licence": "Greater Portland Metro developer terms",
+   "every": 30000,
+   "url": "https://gtfsrt.gptd.cadavl.com/ProfilGtfsRt2_0RSProducer-GPTD/VehiclePosition.pb"
+  },
+  "us-fairfax": {
+   "credit": "Fairfax Connector (Fairfax County, Virginia)",
+   "licence": "Fairfax County licence agreement to use transportation data",
+   "every": 30000,
+   "url": "https://www.fairfaxcounty.gov/gtfsrt/vehicles"
+  },
+  "us-mta-lirr": {
+   "credit": "MTA Long Island Rail Road",
+   "licence": "MTA data feeds terms and conditions",
+   "every": 30000,
+   "url": "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr"
+  },
+  "us-godurham": {
+   "credit": "GoDurham (City of Durham)",
+   "licence": "CC BY 3.0",
+   "every": 30000,
+   "url": "https://godurham.rideralerts.com/InfoPoint/GTFS-Realtime.ashx?Type=VehiclePosition"
+  },
+  "us-chtransit": {
+   "credit": "Chapel Hill Transit (Town of Chapel Hill)",
+   "licence": "CC BY 3.0",
+   "every": 30000,
+   "url": "https://mychtransit.org/gtfs-rt/vehiclepositions"
+  }
+ },
+ "cities": {
+  "st-louis": {
+   "name": "St. Louis",
+   "tz": "America/Chicago",
+   "page": "world",
+   "start": [
+    -90.1994,
+    38.627
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -90.34,
+     38.56
+    ],
+    [
+     -90.15,
+     38.7
+    ]
+   ],
+   "gtfs": "https://www.metrostlouis.org/Transit/google_transit.zip",
+   "modes": [
+    2,
+    3
+   ],
+   "licence": "Metro Transit St. Louis GTFS Terms of Use",
+   "licenceUrl": "https://www.metrostlouis.org/developer-resources/",
+   "credit": "Metro Transit St. Louis (Bi-State Development), GTFS Terms of Use",
+   "creditUrl": "https://www.metrostlouis.org/developer-resources/",
+   "colours": {
+    "bus": "#005DAA",
+    "rail": "#E31837"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-stl-metro",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "St. Louis as a 3D map with a video game look: MetroLink trains and MetroBus buses move where they really are, live from Metro Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Metro St. Louis"
+  },
+  "cincinnati": {
+   "name": "Cincinnati",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -84.512,
+    39.1031
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -84.62,
+     39.05
+    ],
+    [
+     -84.4,
+     39.22
+    ]
+   ],
+   "gtfs": "https://www.go-metro.com/uploads/GTFS/google_transit_info.zip",
+   "modes": [
+    0,
+    3
+   ],
+   "licence": "SORTA/Metro Developer Data licence",
+   "licenceUrl": "https://www.go-metro.com/about/developer-data/",
+   "credit": "Metro / Southwest Ohio Regional Transit Authority (SORTA), Developer Data licence",
+   "creditUrl": "https://www.go-metro.com/about/developer-data/",
+   "colours": {
+    "bus": "#0033A0",
+    "tram": "#F6871F"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-sorta",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Cincinnati as a 3D map with a video game look: Metro's buses and the Connector streetcar move where they really are, live from SORTA's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Metro (SORTA)"
+  },
+  "hartford": {
+   "name": "Hartford",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -72.6734,
+    41.7658
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -72.78,
+     41.7
+    ],
+    [
+     -72.6,
+     41.83
+    ]
+   ],
+   "gtfs": "https://www.cttransit.com/sites/default/files/gtfs/googlect_transit.zip",
+   "modes": [
+    3
+   ],
+   "licence": "CTtransit GTFS Data Terms of Use",
+   "licenceUrl": "https://www.cttransit.com/about/developers/terms-of-use",
+   "credit": "CTtransit / Connecticut Department of Transportation, GTFS Data Terms of Use",
+   "creditUrl": "https://www.cttransit.com/about/developers",
+   "colours": {
+    "bus": "#00529B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-cttransit",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Hartford as a 3D map with a video game look: CTtransit's buses move where they really are, live from CTtransit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "CTtransit"
+  },
+  "new-haven": {
+   "name": "New Haven",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -72.9279,
+    41.3083
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -73.0,
+     41.25
+    ],
+    [
+     -72.85,
+     41.36
+    ]
+   ],
+   "gtfs": "https://www.cttransit.com/sites/default/files/gtfs/googlect_transit.zip",
+   "modes": [
+    3
+   ],
+   "licence": "CTtransit GTFS Data Terms of Use",
+   "licenceUrl": "https://www.cttransit.com/about/developers/terms-of-use",
+   "credit": "CTtransit / Connecticut Department of Transportation, GTFS Data Terms of Use",
+   "creditUrl": "https://www.cttransit.com/about/developers",
+   "colours": {
+    "bus": "#00529B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-cttransit",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "New Haven as a 3D map with a video game look: CTtransit's buses move where they really are, live from CTtransit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "CTtransit"
+  },
+  "stamford": {
+   "name": "Stamford",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -73.5387,
+    41.0534
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -73.6,
+     41.02
+    ],
+    [
+     -73.48,
+     41.12
+    ]
+   ],
+   "gtfs": "https://www.cttransit.com/sites/default/files/gtfs/googlect_transit.zip",
+   "modes": [
+    3
+   ],
+   "licence": "CTtransit GTFS Data Terms of Use",
+   "licenceUrl": "https://www.cttransit.com/about/developers/terms-of-use",
+   "credit": "CTtransit / Connecticut Department of Transportation, GTFS Data Terms of Use",
+   "creditUrl": "https://www.cttransit.com/about/developers",
+   "colours": {
+    "bus": "#00529B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-cttransit",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Stamford as a 3D map with a video game look: CTtransit's buses move where they really are, live from CTtransit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "CTtransit"
+  },
+  "duluth": {
+   "name": "Duluth",
+   "tz": "America/Chicago",
+   "page": "world",
+   "start": [
+    -92.1005,
+    46.7867
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -92.23,
+     46.66
+    ],
+    [
+     -92.0,
+     46.86
+    ]
+   ],
+   "gtfs": "https://duluthtransit.com/gtf/google_transit.zip",
+   "modes": [
+    3
+   ],
+   "licence": "Duluth Transit Authority developer Terms of Use",
+   "licenceUrl": "https://www.duluthtransit.com/home/doing-business/developer-resources/",
+   "credit": "Duluth Transit Authority (DTA), developer Terms of Use",
+   "creditUrl": "https://www.duluthtransit.com/home/doing-business/developer-resources/",
+   "colours": {
+    "bus": "#00664F"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-dta",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Duluth as a 3D map with a video game look: DTA's buses in Duluth and Superior move where they really are, live from Duluth Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Duluth Transit"
+  },
+  "portland-maine": {
+   "name": "Portland (Maine)",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -70.2568,
+    43.6591
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -70.37,
+     43.59
+    ],
+    [
+     -70.2,
+     43.73
+    ]
+   ],
+   "gtfs": "https://gtfs.gptd.cadavl.com/GPTD/GTFS/GTFS_GPTD.zip",
+   "modes": [
+    3
+   ],
+   "licence": "Greater Portland Metro developer terms",
+   "licenceUrl": "https://www.gpmetro.org/about-us/projects-initiatives/developers/",
+   "credit": "Greater Portland Transit District (Metro), developer terms",
+   "creditUrl": "https://www.gpmetro.org/about-us/projects-initiatives/developers/",
+   "colours": {
+    "bus": "#00704A"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-gpmetro",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Portland (Maine) as a 3D map with a video game look: Greater Portland Metro's buses move where they really are, live from Greater Portland Metro's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Greater Portland Metro"
+  },
+  "fairfax": {
+   "name": "Fairfax County",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -77.2311,
+    38.9187
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -77.42,
+     38.82
+    ],
+    [
+     -77.17,
+     38.99
+    ]
+   ],
+   "gtfs": "https://www.fairfaxcounty.gov/connector/sites/connector/files/Assets/connector_gtfs.zip",
+   "modes": [
+    3
+   ],
+   "licence": "Fairfax County licence agreement to use transportation data",
+   "licenceUrl": "https://www.fairfaxcounty.gov/connector/bustracker/data",
+   "credit": "Fairfax Connector, Fairfax County, Virginia. Visit fairfaxconnector.com for more information",
+   "creditUrl": "http://www.fairfaxconnector.com",
+   "colours": {
+    "bus": "#C8102E"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-fairfax",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Fairfax County as a 3D map with a video game look: Fairfax Connector's buses around Tysons, Reston and Vienna move where they really are, live from Fairfax County's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Fairfax Connector"
+  },
+  "new-york": {
+   "name": "New York",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -73.9935,
+    40.7505
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -74.05,
+     40.57
+    ],
+    [
+     -73.7,
+     40.9
+    ]
+   ],
+   "gtfs": "https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",
+   "modes": [
+    2
+   ],
+   "licence": "MTA data feeds terms and conditions",
+   "licenceUrl": "https://www.mta.info/developers/terms-and-conditions",
+   "credit": "Data obtained from the MTA (Long Island Rail Road) and redistributed through this map's own server; it may lag the real time by a minute or more and may not be accurate, complete or timely. Not licensed by the MTA",
+   "creditUrl": "https://www.mta.info/developers",
+   "colours": {
+    "rail": "#0039A6"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-mta-lirr",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "New York as a 3D map with a video game look: the Long Island Rail Road's trains move where they really are, live from the MTA's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "MTA Long Island Rail Road"
+  },
+  "durham": {
+   "name": "Durham",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -78.8986,
+    35.994
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -79.01,
+     35.9
+    ],
+    [
+     -78.82,
+     36.08
+    ]
+   ],
+   "gtfs": "https://godurham.rideralerts.com/InfoPoint/GTFS-Zip.ashx",
+   "modes": [
+    3
+   ],
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "credit": "GoDurham (City of Durham), CC BY 3.0",
+   "creditUrl": "https://godurhamtransit.org/developer-resources/",
+   "colours": {
+    "bus": "#00A0DF"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-godurham",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Durham as a 3D map with a video game look: GoDurham's buses move where they really are, live from GoDurham's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "GoDurham"
+  },
+  "chapel-hill": {
+   "name": "Chapel Hill",
+   "tz": "America/New_York",
+   "page": "world",
+   "start": [
+    -79.0558,
+    35.9132
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -79.1,
+     35.88
+    ],
+    [
+     -79.0,
+     35.97
+    ]
+   ],
+   "gtfs": "https://mychtransit.org/gtfs",
+   "modes": [
+    3
+   ],
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "credit": "Chapel Hill Transit (Town of Chapel Hill), CC BY 3.0",
+   "creditUrl": "https://godurhamtransit.org/developer-resources/",
+   "colours": {
+    "bus": "#4B9CD3"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/us-chtransit",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Chapel Hill as a 3D map with a video game look: Chapel Hill Transit's buses move where they really are, live from Chapel Hill Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Chapel Hill Transit"
+  }
+ }
+}
