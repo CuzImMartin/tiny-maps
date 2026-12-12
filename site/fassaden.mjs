@@ -317,7 +317,7 @@ export function makeFassaden(map, { state, low, keyed, sharp = () => false, bkm 
   const cells = new Map();   // key -> { ver, job, mesh: { wvao, wbuf, n, rvao, rbuf, rn }, ax, ay, cl, born, stats }
   const m64 = new Float64Array(16), m32 = new Float32Array(16);
   const shown = (id) => map.getLayer(id) && (map.getLayoutProperty(id, "visibility") || "visible") === "visible";
-  const wanted = () => ok && state.on && !state.fly && !low() && !lowered() && map.getZoom() >= (active ? 14.9 : 15.2) && (shown("haus-3d") || shown("haus-wien"));
+  const wanted = () => ok && state.on && !state.fly && !low() && !lowered() && !map.getTerrain() && map.getZoom() >= (active ? 14.9 : 15.2) && (shown("haus-3d") || shown("haus-wien"));
 
   function program(vs, fs, names) {
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn("fassaden", gl.getShaderInfoLog(s)); ok = false; } return s; };
@@ -434,10 +434,11 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     settle();
     map.triggerRepaint();
   }
-  // the layer stands in for MapLibre's houses once the first cells are there (no empty moment between the two)
+  // the layer stands in for MapLibre's houses once at least one cell is built (never hide MapLibre's houses with 0 meshes)
+  function hasReady() { for (const c of cells.values()) if (c.mesh) return true; return false; }
   function settle() {
     const was = covering;
-    covering = active && (covering || jobs.size === 0);
+    covering = active && hasReady() && (covering || jobs.size === 0);
     if (was !== covering) onCover(covering);
   }
 
@@ -576,7 +577,14 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     clearTimeout(tileTimer);
     tileTimer = setTimeout(sync, 260);
   };
-  const onMove = () => { if (performance.now() - syncAt > 500) sync(); };
+  let moveTimer = 0;
+  const onMove = () => {
+    dirtyTiles = true;
+    clearTimeout(moveTimer);
+    const dt = performance.now() - syncAt;
+    if (dt > 240) sync();
+    else moveTimer = setTimeout(sync, 250 - dt);
+  };
 
   const layer = { id: "real-fassaden", type: "custom", renderingMode: "3d",
     // (added again after the WebGL context was lost: everything made anew)
@@ -694,7 +702,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       if (fading) map.triggerRepaint();
     },
     onRemove() {
-      map.off("sourcedata", onTile); map.off("moveend", onMove); clearTimeout(tileTimer);
+      map.off("sourcedata", onTile); map.off("moveend", onMove); clearTimeout(tileTimer); clearTimeout(moveTimer);
       for (const c of cells.values()) free(c);
       cells.clear(); jobs.clear();
       if (wallP) gl.deleteProgram(wallP.p);

@@ -14179,6 +14179,8 @@ async function applyTerrain3d() {
   const m = await loadTerrainMod();
   if (!m) return;
   m.set3dTerrain(map, on, (s) => miniCredits(s), { shade });
+  real?.houses();
+  bodenApply();
   if ($("demCredit")) $("demCredit").hidden = !(on || cur === "real");
   if ($("miniCreditDem")) $("miniCreditDem").hidden = !on;
 }

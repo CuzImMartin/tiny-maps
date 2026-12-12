@@ -624,7 +624,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     const c = map.getCenter();
     return c.lng > AT[0] && c.lng < AT[2] && c.lat > AT[1] && c.lat < AT[3];
   };
-  const keyed = () => !state.fly && state.view !== "ego" && state.view !== "side" && !low() && inAt();
+  const keyed = () => !state.fly && state.view !== "ego" && state.view !== "side" && !low() && !map.getTerrain() && inAt();
   const shown = (id) => map.getLayer(id) && (map.getLayoutProperty(id, "visibility") || "visible") === "visible";
   // the houses close up: one layer of our own, each wall once (site/fassaden.mjs). While it stands in for them,
   // MapLibre's houses and their lids are not drawn (they stay in the map, for a tap on a house and the like)
@@ -966,8 +966,8 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     // the houses' facades are this look's own (not while flying along, while navigating with the houses lowered and
     // to save power: site/boden.mjs's then),
     // the houses changed (Vienna's model came or went, a landmark took a house's place), and what is drawn of them
-    get walls() { return state.on && fas.available && !state.fly && !low() && !lowered(); },
-    houses() { if (state.on) { fas.changed(); onWalls(); } },
+    get walls() { return state.on && fas.available && !state.fly && !low() && !lowered() && !map.getTerrain(); },
+    houses() { if (state.on) { if (lidsKeyed !== keyed()) restyle(); fas.changed(); onWalls(); } },
     get fassaden() { return fas.stats; },
     get lit() { return state.lit; },
     national: [],
