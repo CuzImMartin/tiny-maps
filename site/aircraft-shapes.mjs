@@ -27,6 +27,10 @@ const ENG = {
   trent900: { d: 3.4, l: 5.7, core: 1.5 }, lf507: { d: 1.35, l: 3.1, core: 0 },
   fj44: { d: 0.9, l: 2.3, core: 0 }, pw300: { d: 1.25, l: 3.0, core: 0 }, br710: { d: 1.55, l: 4.2, core: 0 },
 };
+// (the fan's blades per engine and chevrons on the core's nozzle too (chev 2), as remembered: worth checking against the
+// makers' data; 22 where not given)
+for (const [k, n] of Object.entries({ leap1a: 18, leap1b: 18, genx1b: 18, genx2b: 18, ge9x: 16, ge90: 22, ge90_94: 22, cfm56_7: 24, cfm56_5: 36, cfm56_3: 38, pw1100: 20, pw1500: 18, pw1900: 18, trent700: 26, trent7000: 20, trentxwb: 22, trent900: 24, v2500: 22 })) ENG[k].fan = n;
+ENG.genx1b.chev = ENG.genx2b.chev = 2;
 
 /* ---------- the families: what types of one family share (shapes, cockpit, windows, doors); a type adds its own
    numbers. L length, S span, H height over the ground, D fuselage width, Dh its height, hb the belly over the ground
@@ -70,9 +74,9 @@ const FAM = {
   // (the A350's proportions as drawn in Airbus AC A350 rev 17: gear, engines, tail cone, fin and tailplane; the measured variant's stations in its own entry)
   a350: { tilt: [-5, -5], nose: "a350", cockpit: "a350", D: 5.96, Dh: 6.09, hb: 2.53, H: 17.05, sw: 31.9, A: 442, taper: 0.2, dih: 5.1, ey: [0.3243], tip: "curved", wl: 3.2, eng: "wing", engT: {d: 3.96, l: 5.99, core: 0.814}, tail: "conv", finSw: 42, tpS: 18.79, main: 0.5, wheels: 4, pitch: 0.635, winZ: 0.22, winH: 0.42, winW: 0.3, doorW: 1.07, doorH: 1.93, doors: [0.1, 0.3, 0.64, 0.87], exits: [], lt: 0.25, ln: 1.513, fusOver: 1.35, ltm: 19.76, tailZ: [0.417, 0.3, 0.28], ngx: 4.63, wd: 1.4, nwd: 1.05, ez: [-2.77], exm: 11.32, finE: [10.78, 7.79, 1.69, 3.04, 11.53], tpE: [6.97, 0.378], tpDih: 6.4 },
   // (the 777's proportions as drawn in Boeing D6-58329-2 (777-300ER): gear, engines, tail cone, fin and tailplane; the measured variant's stations in its own entry)
-  b777: { tilt: [13, -5], nose: "b777", cockpit: "b777", D: 6.2, Dh: 6.2, hb: 2.42, H: 18.5, sw: 31.6, A: 436.8, taper: 0.2, dih: 6.2, ey: [0.2966], tip: "raked", eng: "wing", engT: {d: 3.96, l: 5.15, core: 1.284}, tail: "conv", finSw: 42, tpS: 21.53, main: 0.49, wheels: 6, pitch: 0.635, winZ: 0.22, winH: 0.38, winW: 0.25, doorW: 1.07, doorH: 1.88, doors: [0.09, 0.27, 0.48, 0.66, 0.86], exits: [], lt: 0.24, ln: 1.613, fusOver: 0.78, ltm: 18.28, tailZ: [0.389, 0.585, 0.19], ngx: 5.89, wd: 1.321, nwd: 1.092, ez: [-2.79], exm: 11.35, finE: [11.84, 8.03, 2.15, 2.39, 12.84], tpE: [8.6, 0.31], tpDih: 7.7, doorZ: 0.135 },
+  b777: { tilt: [13, -5], nose: "b777", cockpit: "b777", D: 6.2, Dh: 6.2, hb: 2.42, H: 18.5, sw: 31.6, A: 436.8, taper: 0.2, dih: 6.2, ey: [0.2966], tip: "raked", rake: 2.4, eng: "wing", engT: {d: 3.96, l: 5.15, core: 1.284}, tail: "conv", finSw: 42, tpS: 21.53, main: 0.49, wheels: 6, pitch: 0.635, winZ: 0.22, winH: 0.38, winW: 0.25, doorW: 1.07, doorH: 1.88, doors: [0.09, 0.27, 0.48, 0.66, 0.86], exits: [], lt: 0.24, ln: 1.613, fusOver: 0.78, ltm: 18.28, tailZ: [0.389, 0.585, 0.19], ngx: 5.89, wd: 1.321, nwd: 1.092, ez: [-2.79], exm: 11.35, finE: [11.84, 8.03, 2.15, 2.39, 12.84], tpE: [8.6, 0.31], tpDih: 7.7, doorZ: 0.135 },
   // (the 787's proportions as drawn in Boeing's 787 ACAP (787-9): gear, engines, tail cone, fin and tailplane; the measured variant's stations in its own entry)
-  b787: { tilt: [12, -8], nose: "b787", cockpit: "b787", D: 5.77, Dh: 5.94, hb: 1.8, H: 17.0, sw: 32.2, A: 377, taper: 0.2, dih: 7.4, ey: [0.3297], tip: "raked", eng: "wing", engT: {d: 3.55, l: 5.58, core: 0.727}, tail: "conv", finSw: 42, tpS: 19.81, main: 0.5, wheels: 4, pitch: 0.61, winZ: 0.24, winH: 0.47, winW: 0.27, doorW: 1.05, doorH: 1.84, doors: [0.1, 0.3, 0.62, 0.87], exits: [], lt: 0.25, ln: 1.56, fusOver: 0.81, ltm: 16.7, tailZ: [0.258, 0.275, 0.37], ngx: 5.41, wd: 1.372, nwd: 1.016, ez: [-2.28], exm: 10.44, finE: [11.07, 7.27, 2.42, 2.34, 11.49], tpE: [7.52, 0.242], tpDih: 7.6, doorZ: 0.195 },
+  b787: { tilt: [12, -8], nose: "b787", cockpit: "b787", D: 5.77, Dh: 5.94, hb: 1.8, H: 17.0, sw: 32.2, A: 377, taper: 0.2, dih: 7.4, ey: [0.3297], tip: "raked", rake: 4.0, eng: "wing", engT: {d: 3.55, l: 5.58, core: 0.727, chev: 2, fan: 18}, tail: "conv", finSw: 42, tpS: 19.81, main: 0.5, wheels: 4, pitch: 0.61, winZ: 0.24, winH: 0.47, winW: 0.27, doorW: 1.05, doorH: 1.84, doors: [0.1, 0.3, 0.62, 0.87], exits: [], lt: 0.25, ln: 1.56, fusOver: 0.81, ltm: 16.7, tailZ: [0.258, 0.275, 0.37], ngx: 5.41, wd: 1.372, nwd: 1.016, ez: [-2.28], exm: 10.44, finE: [11.07, 7.27, 2.42, 2.34, 11.49], tpE: [7.52, 0.242], tpDih: 7.6, doorZ: 0.195 },
   // (the 747: its fuselage, wing, engines, tail and gear from Boeing's drawings, see G747; wg the wing: root leading edge
   // at the fuselage's side and its chord, the tip's leading edge and chord, the trailing edge's kink (span, x); ex, ez
   // the engines' inlets (x) and centre heights; fin: root leading edge, root chord, tip leading edge, tip chord, top;
@@ -149,11 +153,11 @@ const TYPES = {
   b78x: ["b787", { eg: [0.86], L: 68.28, S: 60.12, doors: [0.1, 0.28, 0.6, 0.72, 0.88] }],
   b744: ["b747", { eg: [0.82, 1.56], L: 70.66, S: 64.44 }],
   // (the -8: 4.1 m longer ahead of the wing, 1.48 m behind it, the upper deck 6.5 m longer; D6-58326-3, 2.2.2)
-  b748: ["b747", { eg: [0.85, 1.98], L: 76.25, S: 68.4, A: 554, tip: "raked", engT: "genx2b", plug: [4.1, 1.48], deck747: [27, 38], upWin: [10.0, 28.0], upDoors: [0.2], wg: [25.2, 15.2, 51.9, 2.6, 12.8, 43.0], ex: [27.25, 35.86], ey: [0.349, 0.619], fin: [60.2, 12.0, 72.2, 4.05, 13.66], tp: [64.4, 10.0, 72.8, 2.6, 2.1, 1.8], tpS: 21.99, gx: [7.74, 37.4, 40.47], doors: [0.125, 0.3, 0.455, 0.631, 0.796] }],
+  b748: ["b747", { eg: [0.85, 1.98], L: 76.25, S: 68.4, A: 554, tip: "raked", rake: 3.4, engT: "genx2b", plug: [4.1, 1.48], deck747: [27, 38], upWin: [10.0, 28.0], upDoors: [0.2], wg: [25.2, 15.2, 51.9, 2.6, 12.8, 43.0], ex: [27.25, 35.86], ey: [0.349, 0.619], fin: [60.2, 12.0, 72.2, 4.05, 13.66], tp: [64.4, 10.0, 72.8, 2.6, 2.1, 1.8], tpS: 21.99, gx: [7.74, 37.4, 40.47], doors: [0.125, 0.3, 0.455, 0.631, 0.796] }],
   // (the freighters, -400F and -8F: the short upper deck, no cabin windows, the main deck's side cargo door aft of the
   // wing; told apart from the passenger ones by their operator, see freighterOf)
   b74f: ["b747", { eg: [0.82, 1.56], L: 70.66, S: 64.44, deck747: [13, 23], freighter: 1, doors: [0.134], cargoDoor: 0.74 }],
-  b48f: ["b747", { eg: [0.85, 1.98], L: 76.25, S: 68.4, A: 554, tip: "raked", engT: "genx2b", plug: [4.1, 1.48], deck747: [13, 23], wg: [25.2, 15.2, 51.9, 2.6, 12.8, 43.0], ex: [27.25, 35.86], ey: [0.349, 0.619], fin: [60.2, 12.0, 72.2, 4.05, 13.66], tp: [64.4, 10.0, 72.8, 2.6, 2.1, 1.8], tpS: 21.99, gx: [7.74, 37.4, 40.47], freighter: 1, doors: [0.125], cargoDoor: 0.75 }],
+  b48f: ["b747", { eg: [0.85, 1.98], L: 76.25, S: 68.4, A: 554, tip: "raked", rake: 3.4, engT: "genx2b", plug: [4.1, 1.48], deck747: [13, 23], wg: [25.2, 15.2, 51.9, 2.6, 12.8, 43.0], ex: [27.25, 35.86], ey: [0.349, 0.619], fin: [60.2, 12.0, 72.2, 4.05, 13.66], tp: [64.4, 10.0, 72.8, 2.6, 2.1, 1.8], tpS: 21.99, gx: [7.74, 37.4, 40.47], freighter: 1, doors: [0.125], cargoDoor: 0.75 }],
   a388: ["a380", { L: 72.72, S: 79.75, tcT: [[46.0, 4.29], [51.0, 4.26], [53.0, 4.22], [55.0, 4.12], [57.0, 3.93], [59.0, 3.72], [61.0, 3.51], [63.0, 3.3], [65.0, 3.06], [67.0, 2.85], [69.0, 2.57], [70.4, 2.5]], tcB: [[46.0, -4.25], [48.0, -4.03], [50.0, -3.7], [52.0, -3.33], [54.0, -2.96], [56.0, -2.59], [58.0, -2.15], [60.0, -1.71], [62.0, -1.29], [64.0, -0.8], [66.0, -0.25], [68.0, 0.34], [70.0, 0.93], [70.4, 1.09]], gx: [4.97, 33.58, 36.85], gy: [6.228, 2.632], wg: [19.21, 17.67, 46.97, 3.98, 11.86, 39.05], ex: [22.23, 29.94], tp: [59.01, 8.87, 68.85, 3.72, 1.03, 2.19], rowH: [[7.94, 52.1, -0.41], [13.02, 53.32, 2.355]], doorM: [-0.51, 2.235],
     wf: [[3.57, -1.52, -4.0], [8, -1.04, -2.75], [11.86, -0.58, -1.8], [20, 0.14, -0.75], [28, 0.42, -0.25], [39.78, 0.26, -0.05]],
     bf: [[15.65, -3.25, -3.25, -3.25, 0], [16.4, -2.55, -3.2, -3.85, 2.95], [17.5, -2.05, -3.15, -4.05, 3.25], [19, -1.75, -3.2, -4.2, 3.5], [21, -1.5, -3.4, -4.45, 4.0], [24, -1.35, -3.5, -4.7, 4.27],
@@ -605,6 +609,11 @@ function modelRow(sp) {
    Materials: 0 fuselage, 1 fin, 2 dark (intakes, a small aircraft's windows), 3 nacelle, 4 wings and tailplane, 5
    shadow, 6 dark metal, 7 the line, 8 gear, 9 propeller or rotor disc, 11 the core and exhaust, 12 winglets (10 is
    left free). plans: per model its outline from above in convex pieces, for an outline shadow ---------- */
+// flap track fairings per family: the stations along the half span and how fat (1: 4.5 % of the chord there). As remembered
+// from photos, not measured: worth checking against the makers' drawings; the other families three or four by the span
+const CANOE = { a320: [[0.27, 0.5, 0.71], 1], b737: [[0.2, 0.47, 0.68], 0.95], a220: [[0.24, 0.45, 0.66], 0.85], ejet: [[0.22, 0.42, 0.6, 0.76], 0.8], b757: [[0.22, 0.43, 0.6, 0.76], 1], b767: [[0.2, 0.42, 0.6, 0.76], 1.05],
+  a330: [[0.2, 0.4, 0.57, 0.73], 1.15], a340: [[0.2, 0.47, 0.56, 0.75], 1.15], a350: [[0.21, 0.42, 0.59, 0.74], 0.9], b777: [[0.2, 0.42, 0.58, 0.73], 1.1], b787: [[0.22, 0.47, 0.67], 0.7],
+  b747: [[0.25, 0.47, 0.57, 0.77], 1.25], a380: [[0.18, 0.28, 0.46, 0.55, 0.73, 0.82], 1.1] };
 export const STRIDE = 14;
 export function geometry() {
   const v = [], ix = [], extra = [], zs = [], meshes = [], detail = {}, low = {}, spins = [], rowOf = {};
@@ -674,15 +683,19 @@ export function geometry() {
     for (const q of [[P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)], [P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)], [P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)],
       [P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)], [P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1)], [P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1)]]) face(q, m, c, o, z);
   }
-  // a wheel: a short cylinder across (axis y) at c, radius r, width w; folds to `bay`
-  function wheel(c, r, w, bay, n, z = null, m = 8) {
-    const rings = [-w / 2, -w / 2, w / 2, w / 2].map((dy, j) => Array.from({ length: n + 1 }, (_, k) => {
-      const a = (2 * Math.PI * k) / n, rr = j === 0 || j === 3 ? r * 0.55 : r;
-      return [c[0] + rr * Math.cos(a), c[1] + dy, c[2] + rr * Math.sin(a)];
-    }));
-    loft(rings, m, { o: bay, z: z && (() => z), out: (i, k, p) => [p[0] - c[0], 0, p[2] - c[2]], cap0: m, cap1: m });
-  }
-  // a propeller (axis x, facing forward), a rotor (axis z) or a tail rotor (axis y): a disc whose blades the shader
+  // a wheel across (axis y) at c, radius r, width w: the tyre (m), its shoulders rounded in detail, and on each side the
+  // hub's dish (mh); folds to `bay`
+  function wheel(c, r, w, bay, n, z = null, m = 8, mh = m) {
+    const P = (dy, rr) => Array.from({ length: n + 1 }, (_, k) => { const a = (2 * Math.PI * k) / n; return [c[0] + rr * Math.cos(a), c[1] + dy, c[2] + rr * Math.sin(a)]; });
+    const zf = z && (() => z);
+    if (n < 10) {
+      loft([[-0.5, 0.55], [-0.5, 1], [0.5, 1], [0.5, 0.55]].map(([dy, rr]) => P(dy * w, rr * r)), m, { o: bay, z: zf, out: (i, k, p) => [p[0] - c[0], 0, p[2] - c[2]], cap0: mh, cap1: mh });
+      return;
+    }
+    const prof = [[-0.5, 0.62], [-0.4, 0.95], [0, 1], [0.4, 0.95], [0.5, 0.62]];
+    loft(prof.map(([dy, rr]) => P(dy * w, rr * r)), m, { o: bay, z: zf, out: (i, k, p) => [p[0] - c[0], prof[i][0] * w * 1.5, p[2] - c[2]] });
+    for (const s of [-1, 1]) loft([[0.5, 0.62], [0.36, 0.5]].map(([dy, rr]) => P(s * dy * w, rr * r)), mh, { o: bay, z: zf, out: () => [0, s, 0], cap1: mh });
+  }  // a propeller (axis x, facing forward), a rotor (axis z) or a tail rotor (axis y): a disc whose blades the shader
   // turns (blades < 0: a rotor, turning slower)
   function disc(c, rad, blades, axis, sides) {
     const P = (a) => (axis === "x" ? [c[0], c[1] + rad * Math.cos(a), c[2] + rad * Math.sin(a)] : axis === "y" ? [c[0] + rad * Math.cos(a), c[1], c[2] + rad * Math.sin(a)] : [c[0] + rad * Math.cos(a), c[1] + rad * Math.sin(a), c[2]]);
@@ -744,7 +757,9 @@ export function geometry() {
     const tailX = sp.tcT && hi ? [...new Set([L - lt, ...sp.tcT.map((q) => q[0]).filter((x) => x > L - lt && x < L), L])].sort((a, b) => a - b) : tailT.map((t) => L - lt + t * lt);
     const xs = [...noseX, ...(hi ? [L * 0.3, L * 0.5] : []), ...tailX];
     // (the A380's sections ellipses, 7.14 by 8.41 m as on the front view; a shaping that narrowed them to 6.78 m is gone)
-    const shapeF = null;
+    // (the E-Jets' double bubble, in detail: the lower lobe narrower than the cabin's, a shallow crease where the two meet at
+    // the floor; by eye, not measured)
+    const shapeF = hi && sp.fam === "ejet" ? (a) => { const c = Math.cos(a), t = clamp((-0.12 - c) / 0.5, 0, 1); return [1 - 0.055 * t * t * (3 - 2 * t) - 0.02 * Math.exp(-(((c + 0.14) / 0.07) ** 2)), 1]; } : null;
     const fusW = (xm) => sec(xm)[0];
     if (B) {
       // (the 747: each section half an ellipse below its widest height and narrowing above it; the paint's angle the
@@ -775,8 +790,21 @@ export function geometry() {
     // fuselage's side, the height of its widest, its bottom, its half width there], heights over the centre line; the
     // first and last stations its points, inside the fuselage). Each section from inside the fuselage over its top
     // edge out to its widest and round under the belly; painted as the fuselage by height, without windows (surface 2)
-    const bfAt = sp.bf && hi ? (xm) => {
-      const B = sp.bf; if (xm <= B[0][0] || xm >= B[B.length - 1][0]) return null;
+    // (the other low-wing jets: a plain fairing round the wing's root and the gear's bays, from ahead of the root's
+    // leading edge to behind the main gear, boxier than the round belly and a little under it; its depth by the
+    // fuselage's size (bfd), not measured)
+    const synthBf = () => {
+      // (not the 747: its belly is the drawing's own)
+      if (sp.kind !== "jet" || sp.high || sp.sponson || sp.prof || sp.fam === "biz") return null;
+      const sc = (sp.A / S) * 2 / (1 + sp.taper) * 1.08, xg = sp.gx ? sp.gx[1] : sp.main * L0, rc = sp.wg ? sp.wg[1] : sc, le = sp.wg ? sp.wg[0] : xg - sc * 0.68;
+      const xs = Math.max(ln + 0.5, le - 0.1 * rc - 0.6), xe = Math.min(L - lt - 0.5, Math.max(le + rc * 1.05, xg + 1.6) + 0.8), n = xe - xs, dp = sp.bfd ?? clamp(0.035 * sp.Dh, 0.1, 0.24), ze = -Rz * 0.84;
+      if (n < 4) return null;
+      const row = (xm, r) => [xm, -Rz * (0.62 - 0.12 * r), -Rz * (0.86 - 0.06 * r), -Rz * 0.97 - (dp + 0.03 * Rz) * r, Rr * (0.62 + 0.18 * r)];
+      return [[xs, ze, ze, ze, 0], row(xs + n * 0.07, 0.4), row(xs + n * 0.18, 0.85), row(xs + n * 0.32, 1), row(xs + n * 0.68, 1), row(xs + n * 0.84, 0.85), row(xs + n * 0.94, 0.4), [xe, ze, ze, ze, 0]];
+    };
+    const BF = hi ? sp.bf || synthBf() : null;
+    const bfAt = BF ? (xm) => {
+      const B = BF; if (xm <= B[0][0] || xm >= B[B.length - 1][0]) return null;
       let i = 1; while (B[i][0] < xm) i++;
       const [a, b] = [B[i - 1], B[i]], k = (xm - a[0]) / (b[0] - a[0]);
       return a.map((v, j) => v + (b[j] - v) * k);
@@ -789,7 +817,7 @@ export function geometry() {
         [bw * 0.97, zw - (zw - zb) * 0.45], [bw * 0.84, zw - (zw - zb) * 0.8], [bw * 0.55, zb + (zw - zb) * 0.05], [0, zb]];
     };
     if (bfAt) {
-      const B = sp.bf, rings = B.map((q, i) => { const side = bfSide(q, i === 0 || i === B.length - 1); return [...side.map(([y, z]) => [x0 - q[0], y, z]), ...side.slice(0, -1).reverse().map(([y, z]) => [x0 - q[0], -y, z])]; });
+      const B = BF, rings = B.map((q, i) => { const side = bfSide(q, i === 0 || i === B.length - 1); return [...side.map(([y, z]) => [x0 - q[0], y, z]), ...side.slice(0, -1).reverse().map(([y, z]) => [x0 - q[0], -y, z])]; });
       loft(rings, 0, { z: (i, k, p) => [B[i][0], k < 0 ? 0 : Math.sign(p[1] || 1) * Math.acos(clamp(p[2] / Rz, -1, 1)), 2] });
     }
     // (the fairing's underside at y, where there is one: the gear's bays and doors lie in it)
@@ -808,9 +836,14 @@ export function geometry() {
     const yk = WG ? WG[4] : prop ? ySide : half * 0.36, xTEin = xLEside - sideC;
     // (the trailing edge: straight across inboard to the kink, then on to the tip's chord; the 747's as drawn: the
     // leading edge straight from the root to the tip, the trailing edge swept a little to its kink and on to the tip)
-    const lead = WG ? (y) => x0 - (WG[0] + (WG[2] - WG[0]) * clamp((y - ySide) / (half - ySide), 0, 1)) : (y) => xLEside - Math.max(0, y - ySide) * Math.tan(sweepLE);
+    const lead0 = WG ? (y) => x0 - (WG[0] + (WG[2] - WG[0]) * clamp((y - ySide) / (half - ySide), 0, 1)) : (y) => xLEside - Math.max(0, y - ySide) * Math.tan(sweepLE);
     const trail = WG ? (y) => x0 - (y <= yk ? WG[0] + WG[1] + (WG[5] - WG[0] - WG[1]) * clamp((y - ySide) / (yk - ySide), 0, 1) : WG[5] + (WG[2] + WG[3] - WG[5]) * (y - yk) / (half - yk))
-      : (y) => (y <= yk ? xTEin : xTEin + ((lead(half) - tipC) - xTEin) * ((y - yk) / (half - yk)));
+      : (y) => (y <= yk ? xTEin : xTEin + ((lead0(half) - tipC) - xTEin) * ((y - yk) / (half - yk)));
+    // (a raked tip on a measured wing: over its last rk metres the leading edge sweeps further aft to a narrow tip, the
+    // trailing edge running on as drawn; the lengths (sp.rake) as remembered, not measured)
+    const rk = sp.tip === "raked" && WG ? sp.rake ?? half * 0.075 : 0, yR = half - rk;
+    const rkD = rk ? Math.max(0, (lead0(half) - trail(half)) - 0.3 * (lead0(yR) - trail(yR))) : 0;
+    const lead = rk ? (y) => lead0(y) - (y > yR ? rkD * Math.pow((y - yR) / rk, 1.6) : 0) : lead0;
     const chord = (y) => (prop ? sideC + (tipC - sideC) * clamp((y - ySide) / (half - ySide), 0, 1) : lead(y) - trail(y));
     // (wf, measured: the wing's upper and lower outline on the front view per span station [y, top, bottom], metres over
     // the centre line, standing at a usual weight; the chord line and thickness from them, as the airfoil has its top
@@ -820,14 +853,18 @@ export function geometry() {
     const zW = WF ? wfAt(ySide)[0] - 0.5 * tW(ySide) : sp.high ? Rz * 1.04 : -Rz * 0.56, dihT = Math.tan(sp.dih * R);
     const zAt = WF ? (y) => wfAt(y)[0] - 0.5 * tW(y) : (y) => zW + Math.max(0, y - ySide) * dihT, tc = WF ? tW : (y) => (0.15 - 0.05 * (y / half)) * chord(y);
     // (a wing tip fence: the wing ends in the fence's middle plane, tf/2 inside the span, so its end lies inside the fence)
-    const tf = sp.tip === "fence" ? clamp(0.05 * tipC, 0.06, 0.2) : 0, yEnd = half - tf / 2;
+    // (a winglet reaches out as it turns up: the wing ends that much short of the half span, so the whole is as wide as
+    // published and, on a measured wing, the winglet from above lies in the drawn planform)
+    const devOut = hi && sp.wl > 0 && ["sharklet", "blended", "canted", "at", "curved"].includes(sp.tip) ? Math.min(half * 0.2, Math.max(0, ...tipDevice(sp, [0, 0, 0, 1, 0.1], 0).filter((q) => !q.vertical).flatMap((q) => q.map((p) => p[1])))) : 0;
+    const tf = sp.tip === "fence" ? clamp(0.05 * tipC, 0.06, 0.2) : 0, yEnd = half - tf / 2 - devOut;
     // (in detail the ailerons are the wing's trailing edge from yA to yB: the wing ends at 78 % of its chord there)
-    const yA = Math.max(yk + 0.6, half * 0.72), yB = half * 0.96, ail = hi && yB - yA > 1;
+    const yA = Math.max(yk + 0.6, half * 0.72), yB = Math.min(half * 0.96, (hi ? yEnd : half) - 0.3, rk ? yR - 0.1 : 1e9), ail = hi && yB - yA > 1;
     // (and the measured outline's stations, where no other lies within 0.8 m)
     const wfY = (lo) => (WF ? WF.map((q) => q[0]).filter((y) => y > ySide + 0.8 && y < half - 0.8 && (!lo || (y > yk + 3 && y < half - 3))) : []);
     let wy = !hi ? [0, yk, ...wfY(true).slice(0, 1), half] : [...new Set([0, ySide, yk, ...(ail ? [yA, yA + 0.02, yB - 0.02, yB] : prop ? [] : [half * 0.7]), half])].sort((a, b) => a - b);
     if (hi) wy = [...wy, ...wfY().filter((y) => wy.every((q) => Math.abs(q - y) > 0.8))].sort((a, b) => a - b);
-    if (hi) wy = wy.map((y) => (y === half ? yEnd : y));
+    if (hi) wy = wy.map((y) => (y === half ? yEnd : y)).filter((y) => y <= yEnd + 1e-9);
+    if (hi && rk) wy = [...wy.slice(0, -1).filter((y) => y < yR - 0.05), yR, yR + rk * 0.45, yR + rk * 0.8, wy.at(-1)];
     const kc = (y) => (ail && y > yA + 0.01 && y < yB - 0.01 ? 0.78 : 1);
     const tipDy = sp.tip === "raked" && !WG ? half * 0.08 : 0;
     for (const s of [1, -1]) {
@@ -835,7 +872,8 @@ export function geometry() {
       if (tipDy) secs.push([lead(half - tipDy) - (tipC * 1.5) * 0.85 + 0.1, s * half, zAt(half) + 0.15, tipC * 0.35, tipC * 0.04]);
       // (with a tip device the wing's end stays open: the device starts on the same corners, or (a fence) round it)
       const dev = hi && sp.wl > 0 && ["fence", "sharklet", "blended", "canted", "at", "curved"].includes(sp.tip);
-      surface(secs, 4, hi, false, (i, k) => [(hi ? AF_HI : AF_LO)[k]?.[0] ?? 0, i / secs.length, 0], null, !dev);
+      // (the paint's third coordinate in detail: the share of the half span, for the shade at the wing's root)
+      surface(secs, 4, hi, false, (i, k) => [(hi ? AF_HI : AF_LO)[k]?.[0] ?? 0, i / secs.length, hi ? 0.001 + Math.abs(secs[i][1]) / half : 0], null, !dev);
       // (its outline from above: from the fuselage's side out)
       if (s > 0) for (let j = 1; j + 1 <= secs.length - 1; j++) {
         const [a, b] = [secs[j], secs[j + 1]];
@@ -843,7 +881,7 @@ export function geometry() {
       }
       // wing tip devices (material 12): a sequence of segments out and up from the tip
       // (far out, a pixel or two, none)
-      const t0 = secs[secs.length - 1], segs = hi ? tipDevice(sp, [t0[0], Math.abs(t0[1]), t0[2], t0[3], t0[4]], tf) : [];
+      const t0 = secs[secs.length - 1], segs = hi ? tipDevice(sp, [t0[0], Math.abs(t0[1]), t0[2], t0[3], t0[4]], tf, WG && devOut ? (dy) => [lead(yEnd + dy) - lead(yEnd), chord(Math.min(half, yEnd + dy)) / chord(yEnd)] : null) : [];
       for (const seg of segs) {
         if (seg.vertical) { surface(seg.map((q) => [q[0], s * q[1], q[2], q[3], q[4]]), 12, hi, true, (i, k) => [(hi ? AF_HI : AF_LO)[k]?.[0] ?? 0, i, 0]); continue; }
         // (each section's thickness across the device's own span, so it keeps its thickness as it turns up)
@@ -878,13 +916,15 @@ export function geometry() {
       }
       // flap track fairings under the wing (detail); the part behind the trailing edge goes aft and down with the flap
       // over it (14.2, see SURF_GLSL: fixed, it stood up through the flap set out and down behind the wing)
-      if (hi && !prop) for (const f of (S > 45 ? [0.22, 0.42, 0.6, 0.76] : [0.25, 0.48, 0.7])) {
-        const y = half * f, xe = lead(y) - chord(y), z = zAt(y) - tc(y) * 0.3, len = chord(y) * 0.55, rr = Math.min(Math.max(0.12, chord(y) * 0.045), tc(y) * (WF ? 0.34 : 0.4));
-        const ps = [0, 0.3, 0.75, 1], fp = flaps.find((q) => y > q.y0 - 0.3 && y < q.y1 + 0.3);
-        loft(ps.map((t) => ring(xe + chord(y) * 0.28 - len * t, rr * Math.sin(Math.PI * clamp(t * 0.9 + 0.08, 0, 1)) ** 0.6, z - rr * 0.6 * Math.sin(Math.PI * t), rr * 1.2 * Math.sin(Math.PI * clamp(t * 0.9 + 0.08, 0, 1)) ** 0.6, 6, s * y)), fp ? 14.2 : 4,
-          fp ? { o: fp.o, z: (i) => (ps[i] > 0.5 ? fp.z : [0, 0, 0, 0]) } : { z: () => [0.5, 0.5, 0] });
-      }
-    }
+      // (long pods from under the rear spar to behind the trailing edge, pointed at both ends, deepest by the trailing
+      // edge; how many a wing has, where along the span and how fat per family: CANOE)
+      if (hi && !prop) { const [cf, ck] = CANOE[sp.fam] || [S > 45 ? [0.22, 0.42, 0.6, 0.76] : [0.25, 0.48, 0.7], 1]; for (const f of cf) {
+        const y = half * f; if (y > yEnd - 0.8) continue;
+        const xe = lead(y) - chord(y), z = zAt(y) - tc(y) * 0.3, len = chord(y) * 0.6, rr = Math.min(Math.max(0.12, chord(y) * 0.045 * ck), tc(y) * (WF ? 0.34 : 0.4));
+        const ps = [0, 0.07, 0.2, 0.4, 0.6, 0.8, 0.93, 1], pf = (t) => Math.pow(Math.sin(Math.PI * Math.pow(clamp(t, 0.012, 0.988), 0.8)), 0.7), fp = flaps.find((q) => y > q.y0 - 0.3 && y < q.y1 + 0.3);
+        loft(ps.map((t) => ring(xe + chord(y) * 0.3 - len * t, rr * 0.85 * pf(t), z - rr * 0.65 * Math.sin(Math.PI * t), rr * 1.25 * pf(t), 8, s * y)), fp ? 14.2 : 4,
+          fp ? { o: fp.o, z: (i) => (ps[i] > 0.3 ? fp.z : [0, 0, 0, 0]) } : { z: () => [0.5, 0.5, 0] });
+      } }    }
 
     // the tail: fin from the fuselage's top over the tail cone (paint: chord and height shares), tailplane low at the
     // back, on top of the fin (T-tail) or high on it (ATR)
@@ -946,27 +986,56 @@ export function geometry() {
     }
 
     // the engines: nacelles under the wings, on the rear fuselage, in the fin (MD-11), or turboprops
-    const E = sp.engT, en = hi ? 18 : 6;
+    const E = sp.engT, en = hi ? 20 : 6;
+    // (a flattened intake, the 737's: the lower half's height `flat` at the lip and its sides fuller, rounder aft to the
+    // cowl's middle; the fan, the reverser's sleeve and the cascades follow the cowl's section where they lie)
+    const shpOf = (eT, u) => { const flat = eT.flat || 0; if (!flat) return null; const kz = flat + (1 - flat) * clamp(u / 0.6, 0, 1) ** 1.5; return (a) => (Math.cos(a) < 0 ? [1 + 0.3 * (1 - kz) * Math.abs(Math.sin(a)), kz] : [1, 1]); };
+    // the cowl in detail: [share of the length, radius as a share of d, the paint's surface: -1 the dark duct inside, 0
+    // the cowl (its lip bare metal), 2 a nozzle cut in chevrons]; from the fan forward round the lip and aft to the nozzle
+    const cowlOf = (eT) => { const ch = eT.chev ? 2 : 0; return [[0.24, 0.395, -1], [0.14, 0.405, -1], [0.05, 0.416, -1], [0.012, 0.43, 0], [0, 0.448, 0], [0.012, 0.468, 0], [0.045, 0.487, 0], [0.12, 0.498, 0], [0.35, 0.5, 0], [0.7, 0.45, ch], [0.87, 0.418, ch], [1, eT.core ? 0.38 : 0.33, ch]]; };
+    const cowlR = (cw, u) => { for (let i = 5; i < cw.length; i++) if (u <= cw[i][0]) return cw[i - 1][1] + (cw[i][1] - cw[i - 1][1]) * (u - cw[i - 1][0]) / (cw[i][0] - cw[i - 1][0]); return cw.at(-1)[1]; };
+    // (the nacelle's lowest point under its axis as a share of d: the cowl's or the reverser sleeve's, for eg)
+    function nacLow(eT) {
+      const cw = cowlOf(eT), kz = (u) => (eT.flat ? shpOf(eT, u)(Math.PI)[1] : 1);
+      let m = 0;
+      for (let u = 0.02; u <= 1.0001; u += 0.02) m = Math.max(m, cowlR(cw, u) * kz(u) * (u >= 0.45 && u <= 0.78 ? 1.014 : 1));
+      return m;
+    }
     function nacelle(xf, y, z, eT) {
-      const d = eT.d, l = eT.l, flat = eT.flat || 0, shp = flat ? (a) => [1, Math.cos(a) < 0 ? flat : 1] : null;
-      const cw = hi ? [[0.2, 0.36], [0.0, 0.43], [0.02, 0.48], [0.1, 0.5], [0.35, 0.5], [0.7, 0.45], [1, eT.core ? 0.38 : 0.33]] : [[0, 0.47], [1, 0.42]];
-      loft(cw.map(([u, r]) => ring(xf - u * l, r * d, z, r * d, en, y, u < 0.5 ? shp : null)), 3,
-        { z: (i, k) => [cw[i][0], k < 0 ? 0 : angleOf(en)(k), i === 0 ? -1 : eT.chev && hi ? 2 : 0], out: (i, k, p) => [0, p[1] - y, p[2] - z].map((q) => (i === 0 ? -q : q)), cap0: 2, cap1: hi ? -1 : 11 });
-      // the spinner in the fan, then the core and its plug behind the cowl
-      if (hi) loft([0, 0.5, 1].map((t) => ring(xf - 0.2 * l - 0.05 + d * 0.12 * (1 - t), d * 0.13 * Math.sqrt(t) + 0.01, z, d * 0.13 * Math.sqrt(t) + 0.01, 8, y)), 6);
-      const core = eT.core ? [[1, 0.3], [1 + eT.core / l * 0.5, 0.27], [1 + eT.core / l, 0.2], [1 + eT.core / l + 0.001, 0.13], [1 + (eT.core + d * 0.35) / l, 0.01]]
-        : [[1, 0.31], [1.02, 0.22], [1 + d * 0.25 / l, 0.01]];
-      if (hi) loft(core.map(([u, r]) => ring(xf - u * l, r * d, z, r * d, 12, y)), 11, { z: (i) => [core[i][0], 0, 0] });
+      const d = eT.d, l = eT.l;
+      const cw = hi ? cowlOf(eT) : [[0, 0.47, -1], [1, 0.42, 0]];
+      loft(cw.map(([u, r]) => ring(xf - u * l, r * d, z, r * d, en, y, hi ? shpOf(eT, u) : eT.flat && u < 0.5 ? (a) => [1, Math.cos(a) < 0 ? eT.flat : 1] : null)), 3,
+        { z: (i, k) => [cw[i][0], k < 0 ? 0 : angleOf(en)(k), cw[i][2]],
+          out: (i, k, p) => (hi && cw[i][0] < 0.02 ? [1, 0, 0] : [0, p[1] - y, p[2] - z].map((q) => (cw[i][2] < 0 ? -q : q))), cap0: hi ? -1 : 2, cap1: hi ? -1 : 11 });
+      if (hi) {
+        // the fan in the duct: a disc painted with its blades (22: its own coordinates and the blades' number), the
+        // spinner ahead of it (11, surface 3)
+        const xfan = xf - 0.24 * l, rf = 0.395 * d, nb = eT.fan || 22, fz = (p) => [(p[1] - y) / rf, (p[2] - z) / rf, nb];
+        const c0 = vert([xfan, y, z], [1, 0, 0], 22, null, fz([xfan, y, z])), fi = ring(xfan, rf, z, rf, en, y, shpOf(eT, 0.24)).map((p) => vert(p, [1, 0, 0], 22, null, fz(p)));
+        for (let k = 0; k + 1 < fi.length; k++) ix.push(c0, fi[k], fi[k + 1]);
+        const rs = rf * 0.3, sl = Math.min(d * 0.2, 0.2 * l);
+        loft([[0, 0.03], [0.12, 0.4], [0.35, 0.68], [0.65, 0.9], [1, 1]].map(([t, k]) => ring(xfan + sl * (1 - t), rs * k, z, rs * k, 10, y)), 11,
+          { z: () => [0, 0, 3], out: (i, k, p) => [i === 0 ? 1 : 0.3 * rs, p[1] - y, p[2] - z], cap0: 11 });
+        // the core behind the cowl (11): its cowl (surface 0; 4: its nozzle cut in chevrons), the nozzle's dark annulus (1)
+        // and the plug, heat-stained (2); a long duct with a mixed nozzle: the dark nozzle and the centre body's tip. Each
+        // [share of the cowl's length, radius, surface, the share along the part]; a part's end repeated where the next begins
+        const cN = 14, c = (eT.core || 0) / l, pk = d / l, k0 = eT.chev > 1 ? 4 : 0;
+        const core = eT.core ? [[0.95, 0.31, k0, 0], [1 + c * 0.45, 0.285, k0, 0.45], [1 + c * 0.8, 0.245, k0, 0.8], [1 + c, 0.212, k0, 1], [1 + c, 0.212, 1, 0], [1 + c - 0.02 * pk, 0.2, 1, 0.2], [1 + c - 0.07 * pk, 0.125, 1, 1],
+            [1 + c - 0.07 * pk, 0.125, 2, 0], [1 + c + 0.1 * pk, 0.11, 2, 0.3], [1 + c + 0.26 * pk, 0.065, 2, 0.7], [1 + c + 0.38 * pk, 0.008, 2, 1]]
+          : [[1, 0.322, 1, 0], [0.9, 0.27, 1, 0.5], [0.9, 0.16, 1, 1], [0.9, 0.16, 2, 0], [1, 0.135, 2, 0.3], [1 + 0.2 * pk, 0.075, 2, 0.7], [1 + 0.34 * pk, 0.008, 2, 1]];
+        loft(core.map(([u, r]) => ring(xf - u * l, r * d, z, r * d, cN, y)), 11, { z: (i, k) => [core[i][3], k < 0 ? 0 : angleOf(cN)(k), core[i][2]],
+          out: (i, k, p) => (core[i][2] === 1 ? [-1, 0, 0] : [-0.3 * d, p[1] - y, p[2] - z]) });
+        // (the fan duct's dark end between the cowl and the core, so nothing shows through the nozzle's ring)
+        if (eT.core) loft([cowlR(cw, 0.94) * 0.985, 0.3].map((r) => ring(xf - 0.94 * l, r * d, z, r * d, cN, y)), 6, { out: () => [-1, 0, 0] });
+      }
       // (a jet's reverser: the sleeve slides aft by 16 % of the cowl's length, the cascades under it dark)
       if (hi && sp.rev) {
-        const rAt = (u) => { for (let i = 1; i < cw.length; i++) if (u <= cw[i][0]) return cw[i - 1][1] + (cw[i][1] - cw[i - 1][1]) * (u - cw[i - 1][0]) / (cw[i][0] - cw[i - 1][0]); return cw.at(-1)[1]; };
-        const sl = 0.16 * l, us = [0.45, 0.6, 0.78];
-        loft([0.45, 0.45 + sl / l].map((u) => ring(xf - u * l, rAt(u) * d * 1.006, z, rAt(u) * d * 1.006, en, y)), 2, { z: () => [0.5, 0, 0] });
-        loft(us.map((u) => ring(xf - u * l, rAt(u) * d * 1.014, z, rAt(u) * d * 1.014, en, y)), 18, { o: [sl, 0, 0], z: (i, k) => [us[i], k < 0 ? 0 : angleOf(en)(k), 0], out: (i, k, p) => [0, p[1] - y, p[2] - z] });
+        const sl = 0.16 * l, us = [0.45, 0.6, 0.78], rg = (u, k) => ring(xf - u * l, cowlR(cw, u) * d * k, z, cowlR(cw, u) * d * k, en, y, shpOf(eT, u));
+        loft([0.45, 0.45 + sl / l].map((u) => rg(u, 1.006)), 2, { z: () => [0.5, 0, 0] });
+        loft(us.map((u) => rg(u, 1.014)), 18, { o: [sl, 0, 0], z: (i, k) => [us[i], k < 0 ? 0 : angleOf(en)(k), 0], out: (i, k, p) => [0, p[1] - y, p[2] - z] });
       }
       return { d, l };
-    }
-    const yMainDefault = sp.gy ? sp.gy[0] : Math.max(Rr * 0.95, S * 0.085);
+    }    const yMainDefault = sp.gy ? sp.gy[0] : Math.max(Rr * 0.95, S * 0.085);
     let mainY = yMainDefault, mainTop = zW;
     if (sp.eng === "wing") for (const f of sp.ey) for (const s of [1, -1]) {
       const y = f * half, high = sp.high, fwd = sp.efwd ?? (sp.fam === "b737" ? (E.flat === 0.9 ? 0.75 : 0.62) : 0.55), j = sp.ey.indexOf(f);
@@ -974,7 +1043,7 @@ export function geometry() {
       const xf = sp.ex ? x0 - sp.ex[j] : sp.exm ? xMain + sp.exm : lead(y) + E.l * fwd + (sp.fam === "b737" ? 0.3 : 0), zt = zAt(y) - tc(y) * 0.45;
       // (eg: the nacelle's lowest point over the ground as the maker prints it, standing at a usual weight: the axis that
       // far plus the cowl's largest radius under it (a flattened inlet's, or the reverser's sleeve just behind it))
-      const z = sp.eg?.[j] != null ? -(Rz + sp.hb) + sp.eg[j] + E.d * Math.max(0.5 * (E.flat || 1), 0.493)
+      const z = sp.eg?.[j] != null ? -(Rz + sp.hb) + sp.eg[j] + E.d * nacLow(E)
         : sp.ez ? sp.ez[j] : high ? zt - E.d * 0.55 : sp.fam === "b737" ? zt - E.d * 0.42 : zt - E.d * 0.58 - 0.12;
       nacelle(xf, s * y, z, E);
       if (s > 0 && xf > lead(y)) both([[lead(Math.max(0, y - E.d / 2)), y - E.d / 2], [xf, y - E.d * 0.38], [xf, y + E.d * 0.38], [lead(y + E.d / 2), y + E.d / 2]]);
@@ -999,7 +1068,9 @@ export function geometry() {
       const cw = hi ? [[0, 0.08], [0.06, 0.38], [0.16, 0.5], [0.5, 0.52], [0.8, 0.42], [1, 0.12]] : [[0, 0.1], [0.2, 0.5], [1, 0.15]];
       loft(cw.map(([u, r]) => ring(xf - u * E.l, r * E.d, z - (u > 0.3 ? (u - 0.3) * E.d * 0.25 : 0), r * E.d * 1.15, en, s * y)), 3,
         { z: (i, k) => [0.5, k < 0 ? 0 : angleOf(en)(k), 0], out: (i, k, p) => [0, p[1] - s * y, p[2] - z] });
-      if (hi) loft([0, 0.6, 1].map((t) => ring(xf + E.d * 0.55 * (1 - t), E.d * 0.2 * Math.sqrt(t) + 0.01, z, E.d * 0.2 * Math.sqrt(t) + 0.01, 8, s * y)), 6);
+      // (the propeller's spinner: 11, surface 3)
+      if (hi) loft([[0, 0.04], [0.12, 0.4], [0.35, 0.68], [0.65, 0.9], [1, 1]].map(([t, k]) => ring(xf + E.d * 0.55 * (1 - t), E.d * 0.21 * k, z, E.d * 0.21 * k, 10, s * y)), 11,
+        { z: () => [0, 0, 3], out: (i, k, p) => [i === 0 ? 1 : 0.1, p[1] - s * y, p[2] - z], cap0: 11 });
       disc([xf + E.d * 0.25, s * y, z], sp.pd / 2, sp.props, "x", hi ? 18 : 10);
       if (s > 0 && xf > lead(y)) both([[lead(y), y - E.d / 2], [xf, y - E.d * 0.4], [xf, y + E.d * 0.4], [lead(y), y + E.d / 2]]);
       if (sp.fam === "dh8" && f === sp.ey[0]) { mainY = y; mainTop = z - E.d * 0.4; }
@@ -1055,6 +1126,7 @@ export function geometry() {
     };
     const smooth = (a, b, t) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
     const liftW = (l) => 10050 + 20000 * Math.round(Math.max(0, l) * 100);
+    let lamp = null;   // (the taxi lights' lamp on the nose gear, for the lights)
     const legs = (x, y, top0, n, r, fold, { tilt = 0, sdoor = 0, sw = 0.9, steer = false, cap = Infinity, aft = false } = {}) => {
       let top = stowTop(x, y, top0, n, r, fold, tilt > 0 && Math.abs(Math.floor(tilt / 100) - 100) > 45), L = 0, d0 = 0, d1 = 0;
       if (top > cap) {
@@ -1067,21 +1139,42 @@ export function geometry() {
       const lz = (p) => (L > 0 ? [...fold, liftW(L * smooth(d0, d1, top - p[2]))] : fold);
       // (the strut and its door in pieces at d0 and d1, so that only the part inside the fuselage rises)
       const cuts = (za, zb) => [za, ...(L > 0 ? [top - d1, top - d0].filter((q) => q > za + 0.01 && q < zb - 0.01) : []), zb];
-      const zl = cuts(ground + r, top);
-      for (let i = 0; i + 1 < zl.length; i++) box([x - 0.1, y - 0.1, zl[i]], [x + 0.1, y + 0.1, zl[i + 1]], 8, hinge, lz);
+      // (the strut: the oleo's housing, steel (8.01), and under it its piston, chrome (8.03); the kinds of the gear's
+      // parts ride in the material, see GEAR_GLSL)
+      const rs = clamp(r * 0.24, 0.06, 0.17), zp = ground + r + Math.min(len * 0.3, r * 1.7);
+      const tube = (za, zb, rad, m) => loft([za, zb].map((zz) => Array.from({ length: 9 }, (_, k) => [x + rad * Math.cos(k * Math.PI / 4), y + rad * Math.sin(k * Math.PI / 4), zz])), m,
+        { o: hinge, z: (i, k, p) => lz(p), out: (i, k, p) => [p[0] - x, p[1] - y, 0] });
+      const zl = [...new Set([...cuts(ground + r, top), zp])].sort((a, b) => a - b);
+      for (let i = 0; i + 1 < zl.length; i++) { const pis = zl[i + 1] <= zp + 1e-6; tube(zl[i], zl[i + 1], pis ? rs * 0.62 : rs, pis ? 8.03 : 8.01); }
+      // (the torque links behind it, from the housing's foot to the axle: two arms meeting at their knee)
+      const link = (a, b, wy, th, m, o, z) => {
+        const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * th, nz = (dx / l) * th, c = [(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2];
+        const q = (p, sy, sn) => [p[0] + sn * nx, p[1] + sy * wy, p[2] + sn * nz];
+        for (const f of [[q(a, -1, -1), q(b, -1, -1), q(b, 1, -1), q(a, 1, -1)], [q(a, -1, 1), q(b, -1, 1), q(b, 1, 1), q(a, 1, 1)], [q(a, -1, -1), q(b, -1, -1), q(b, -1, 1), q(a, -1, 1)], [q(a, 1, -1), q(b, 1, -1), q(b, 1, 1), q(a, 1, 1)]]) face(f, m, c, o, z);
+      };
+      const knee = [x - rs - Math.max(0.2, r * 0.5), y, (zp + 0.12 + ground + r + 0.1) / 2], lm = steer ? 8.33 : 8.01, lzz = steer ? fold : lz;
+      link([x - rs * 0.7, y, zp + 0.12], knee, rs * 0.55, 0.025, lm, hinge, lzz); link(knee, [x - rs * 0.4, y, ground + r + 0.1], rs * 0.55, 0.025, lm, hinge, lzz);
       if (sdoor) {
         const o = Math.sign(sdoor), zd = cuts(top - len * Math.abs(sdoor), top);
-        for (let i = 0; i + 1 < zd.length; i++) box([x - sw / 2, y + o * 0.12, zd[i]], [x + sw / 2, y + o * 0.16, zd[i + 1]], 8.06, hinge, lz);
+        for (let i = 0; i + 1 < zd.length; i++) box([x - sw / 2, y + o * (rs + 0.02), zd[i]], [x + sw / 2, y + o * (rs + 0.06), zd[i + 1]], 8.06, hinge, lz);
       }
       const rows = n <= 2 ? [0] : n === 4 ? [-1.1, 1.1] : [-2.2, 0, 2.2], bog = rows.length > 1;
       const bm = bog ? 8.2 + clamp(len, 0, 9.9) * 0.002 : steer ? 8.3 : 8, bo = bog ? [x, y, ground + r] : hinge;
+      // (the same part's steel and its wheels' hubs: see GEAR_GLSL)
+      const bs = bog ? bm + 0.025 : steer ? 8.33 : 8.01, bh = bog ? bm + 0.05 : steer ? 8.36 : 8.02;
       const bz = bog ? [...fold, tilt + 20000 * Math.round(Math.max(0, L) * 100)] : L > 0 ? [...fold, liftW(L)] : fold;
-      // (a steered leg: the axle across under the strut and the torque links behind it turn with the wheels)
-      if (steer) { box([x - 0.06, y - ww * 0.75 - 0.07, ground + r - 0.06], [x + 0.06, y + ww * 0.75 + 0.07, ground + r + 0.06], 8.3, hinge, fold); box([x - r * 0.9, y - 0.05, ground + r + 0.05], [x - 0.08, y + 0.05, ground + r + r * 0.9], 8.3, hinge, fold); }
-      if (bog) box([x - r * (rows.length + 0.2), y - 0.07, ground + r - 0.07], [x + r * (rows.length + 0.2), y + 0.07, ground + r + 0.07], bm, bo, bz);
+      const wyy = ww * 0.62 + 0.07;
+      // (the axle across under the strut; a steered leg's turns with the wheels, and it carries the taxi lights' lamp)
+      if (n > 1 && !bog) box([x - 0.06, y - wyy, ground + r - 0.06], [x + 0.06, y + wyy, ground + r + 0.06], bs, bo, steer ? fold : bz);
+      if (steer) box([x + rs, y - 0.16, zp + 0.3], [x + rs + 0.07, y + 0.16, zp + 0.42], 8.03, hinge, lz);
+      // (a bogie: its beam along and an axle across at each pair of wheels)
+      if (bog) {
+        box([x - r * (rows.length - 0.8), y - 0.08, ground + r - 0.08], [x + r * (rows.length - 0.8), y + 0.08, ground + r + 0.08], bs, bo, bz);
+        for (const dx of rows) box([x + dx * r - 0.06, y - wyy, ground + r - 0.06], [x + dx * r + 0.06, y + wyy, ground + r + 0.06], bs, bo, aft && dx < -2 ? [bz[0], bz[1], bz[2], bz[3] + 5e6] : bz);
+      }
       // (a steered rear axle's wheels: flagged by 5e6 in a_z.w, see GEAR_GLSL)
-      for (const dx of rows) for (const dy of n === 1 ? [0] : [-1, 1]) wheel([x + dx * r, y + dy * (ww * 0.62 + 0.07), ground + r], r, ww, bo, hi ? 10 : 6, aft && bog && dx < -2 ? [bz[0], bz[1], bz[2], bz[3] + 5e6] : bz, bm);
-      return { len, top, half: bog ? r * (Math.abs(rows[0]) + 1.15) : r * 1.1, wy: ww * 1.3 + 0.14 };
+      for (const dx of rows) for (const dy of n === 1 ? [0] : [-1, 1]) wheel([x + dx * r, y + dy * wyy, ground + r], r, ww, bo, hi ? 10 : 6, aft && bog && dx < -2 ? [bz[0], bz[1], bz[2], bz[3] + 5e6] : bz, bm, bh);
+      if (steer) lamp = [x + rs + 0.08, 0, zp + 0.36];      return { len, top, half: bog ? r * (Math.abs(rows[0]) + 1.15) : r * 1.1, wy: ww * 1.3 + 0.14 };
     };
     // a door of a gear bay in the belly, from xm0 to xm1 metres back from the nose, hinged along y = yh, its free edge at
     // y = yf; opening down by `open` radians (the inside 8.1, the outside 8.15; closed it is not drawn)
@@ -1091,6 +1184,7 @@ export function geometry() {
       face(out, 8.15, [hinge[0], hinge[1], hinge[2] + 5], hinge, ax);
       face(out.map((q) => [q[0], q[1], q[2] + 0.05]), 8.1, [hinge[0], hinge[1], hinge[2] - 5], hinge, ax);
     };
+    const anch = {};
     if (hi) {
       const xn = sp.gx ? x0 - sp.gx[0] : sp.ngx ? x0 - sp.ngx : x0 - Math.max(ln * 0.55, 2.0), nr = sp.nwd ? sp.nwd / 2 : wr * 0.72;
       // (the nose gear forward into its bay: the doors ahead of the strut open and close again, the aft ones ride on it)
@@ -1118,8 +1212,52 @@ export function geometry() {
           for (const d of n === 2 ? [1, -1] : [s]) door(xm, xm + B.len + B.half + 0.4, d * yh, d * Math.min(yh - 0.4, Math.max(0.15, Math.abs(s * by) - B.wy * 0.6 - 0.2)));
         }
       });
+      // ---- the small parts on the fuselage (detail), and the lights' places on the model (anch, for site/aircraft-lights.mjs)
+      const big = jet && sp.fam !== "biz", ah = clamp(sp.D * 0.09, 0.2, 0.38);
+      // (blade antennas, 23: little swept fins on the spine and under the belly, where VHF aerials sit; their stations by
+      // rule, not measured per type)
+      const blade = (xm, up) => { const zb = up ? topAt(xm) - 0.04 : bellyZ(xm, 0) + 0.07, d = up ? 1 : -1;
+        surface([[x0 - xm, 0, zb, ah * 1.1, 0.04], [x0 - xm - ah * 0.6, 0, zb + d * (ah + 0.04), ah * 0.5, 0.025]], 23, false, true, () => [0.5, 0.25, 0]); };
+      const f0 = BF ? BF[0][0] : (x0 - mx) - 3, f1 = BF ? BF.at(-1)[0] : (x0 - mx) + 3;
+      blade(L0 * 0.21, true); blade((nxm + f0) / 2 + 0.6, false);
+      if (big) { blade(Math.min(L0 * 0.72, xmFin - 2.5), true); blade(Math.min(f1 + L0 * 0.08, L - lt * 0.75), false); }
+      // (a satellite aerial's radome on the spine behind the wing, 21, in the fuselage's colour: the airliners that
+      // usually carry one; its size by the fuselage's)
+      if (big && !sp.mil && !sp.freighter && ["a320", "b737", "a220", "a330", "a340", "a350", "a380", "b777", "b787", "b747", "b757", "b767"].includes(sp.fam)) {
+        const rl = clamp(sp.D * 0.5, 2.0, 3.2), rw = rl * 0.22, rh = rl * 0.1, xr = Math.min(L0 * 0.6, xmFin - rl - 3);
+        loft([0, 0.05, 0.18, 0.4, 0.66, 0.87, 1].map((t) => {
+          const xm = xr + rl * t, k = Math.sin(Math.PI * clamp(t, 0.03, 0.97)) ** 0.55, [w, , hh] = sec(xm), dr = hh * (1 - Math.sqrt(Math.max(0, 1 - (rw * k / w) ** 2))) + 0.03;
+          return ring(x0 - xm, rw * k, topAt(xm) - dr, rh * k + dr, 10);
+        }), 21);
+      }
+      // (the anti-collision beacons' red lenses, 27: on the spine and under the belly a few metres behind the wing root's
+      // leading edge; the types with the upper one on the fin have none on the spine)
+      const xb = clamp(x0 - lead(ySide) + Math.min(4, L0 * 0.08), ln + 1, L - lt);
+      const dome = (zb, d) => loft([[-0.3, 1], [0.5, 0.88], [0.9, 0.45]].map(([t, k]) => Array.from({ length: 9 }, (_, j) => [x0 - xb + 0.11 * k * Math.cos(j * Math.PI / 4), 0.11 * k * Math.sin(j * Math.PI / 4), zb + d * 0.13 * t])), 27,
+        { out: (i, j, p) => [p[0] - (x0 - xb), p[1], d * 0.05], cap1: 27 });
+      const tb = topAt(xb), bb = bellyZ(xb, 0) + 0.03;
+      if (!["atr", "dh8", "crj", "erj", "rj85", "biz", "milprop"].includes(sp.fam)) { dome(tb, 1); anch.top = [x0 - xb, 0, tb + 0.15]; }
+      dome(bb, -1); anch.bot = [x0 - xb, 0, bb - 0.15];
+      // (the APU's exhaust in the tail cone's end, the airliners that have it there: a short pipe, its rim metal, dark inside)
+      if (jet && !["biz", "crj", "erj", "md80", "rj85", "mil4", "b707"].includes(sp.fam)) {
+        const xe = B ? B.end : L, [w, zc, hh] = sec(xe - 0.01), r = Math.min(w, hh) * 0.62, xt = x0 - xe;
+        loft([[0.08, 1.15, 0], [-0.02, 1, 0], [-0.02, 0.86, 1], [0.35, 0.7, 1]].map(([dx, k]) => ring(xt + dx, r * k, zc, r * k, 10)), 11,
+          { z: (i) => [i > 1 ? 1 : 0, 0, i > 1 ? 1 : 0], out: (i, k, p) => (i > 1 ? [-1, 0, 0] : [-0.3 * r, p[1], p[2] - zc]), cap1: 6 });
+        anch.tail = [xt - 0.02, 0, zc + r + 0.06];
+      }
+      const yL = Math.min(ySide + 0.9, half * 0.5);
+      anch.land = [lead(yL) - 0.02, yL, zAt(yL)]; anch.gear = lamp;
+      // (a raked tip: the wingtip lights where it begins to narrow, on its leading and trailing edge)
+      if (rk) { const yT = yR + rk * 0.45; anch.tip = [lead(yT) + 0.02, yT, zAt(yT)]; anch.tipTE = [trail(yT) - 0.02, yT, zAt(yT)]; }
+      // (the logo lights' lamps on the tailplane's upper side, shining up the fin)
+      if (sp.tail === "conv") {
+        const yl = tpHalf * 0.3, P = sp.tp; let q;
+        if (P) { const u = (yl - P[5]) / (tpHalf - P[5]), c = P[1] + (P[3] - P[1]) * u; q = [x0 - (P[0] + (P[2] - P[0]) * u), P[4] + (yl - P[5]) * Math.tan((sp.tpDih ?? 7) * R), c]; }
+        else { const t = (yl - 0.05) / (tpHalf - 0.05), c = tpC * (1 - 0.6 * t); q = [tpX - yl * tpSw, tpZ + yl * Math.tan(6 * R), c]; }
+        anch.logo = [q[0] - q[2] * 0.3, yl, q[1] + q[2] * 0.049];
+      }
     }
-    return { dx: -xMain, dz: -ground };
+    return { dx: -xMain, dz: -ground, anch: hi ? anch : null };
   }
   // the wing tip devices: segments of [leading edge x, y, z, chord, thickness], from the tip section t0 [x, y, z, chord,
   // thickness]: each starts on the wing's end section itself (its chord and thickness), so the two share their corners
@@ -1127,27 +1265,38 @@ export function geometry() {
   // fence is a vertical plate tf thick round the wing's end: an arrowhead from the leading edge to its two tips behind
   // the trailing edge (the A380's from 1.15 m under the chord line to 1.2 m over it, its aft point 1.12 m behind the
   // trailing edge, Airbus AC A380 2-2-0 and 2-3-0)
-  function tipDevice(sp, t0, tf = 0) {
+  function tipDevice(sp, t0, tf = 0, plan = null) {
     const [x, y, z, c, t] = t0, h = sp.wl || 0, ss = [];
     const up = (pts) => pts.map(([dx, dy, dz, k], i) => [x + dx, y + dy, z + dz, c * k, i === 0 && dx === 0 && dy === 0 && dz === 0 ? t : c * k * 0.08]);
     if (!h) return ss;
+    // a winglet turning up from the tip along a path: bending up over a radius (rad, a share of its height) to its cant
+    // (degrees out from the vertical), then straight on to its height; swept aft by `aft` chords and tapering to kt of the
+    // tip's chord, or (plan, a measured wing) its leading edge and chord from above those of the drawn planform
+    const sweep = (rad, cant, kt, aft) => {
+      const th = (90 - cant) * R, Rm = rad * h, aL = Rm * th, hA = Rm * (1 - Math.cos(th)), sL = Math.max(0, (h - hA) / Math.sin(th)), tot = aL + sL;
+      return [0, 0.3, 0.62, 1].map((q) => q * aL).concat([0.35, 0.7, 1].map((q) => aL + q * sL)).map((s, i) => {
+        const a = Math.min(s, aL) / Rm, e = Math.max(0, s - aL), dy = Rm * Math.sin(a) + e * Math.cos(th), dz = Rm * (1 - Math.cos(a)) + e * Math.sin(th), u = s / tot;
+        const [dx, k] = plan ? plan(dy) : [-aft * c * Math.pow(u, 1.15), 1 - (1 - kt) * Math.pow(u, 0.9)];
+        return [x + dx, y + dy, z + dz, c * k, i === 0 ? t : Math.max(0.02, c * k * (plan ? 0.045 : 0.085))];
+      });
+    };
     switch (sp.tip) {
       case "fence": {
         const lo = h * (sp.fam === "a380" ? 0.49 : 0.4), hiF = h - lo, aft = c * 1.28, mid = t * 0.6, lean = h * 0.04;
         const f = [[x - aft + c * 0.17, y + lean * 0.7, z - lo, c * 0.17, 0.02], [x + 0.05, y, z - mid, c * 1.28 + 0.05, tf], [x + 0.05, y, z + mid, c * 1.28 + 0.05, tf], [x - aft + c * 0.2, y + lean, z + hiF, c * 0.2, 0.02]];
         f.vertical = true; ss.push(f); break;
       }
-      case "sharklet": ss.push(up([[0, 0, 0, 1], [-c * 0.35, h * 0.12, h * 0.25, 0.62], [-c * 0.7, h * 0.18, h * 0.6, 0.42], [-c * 1.15, h * 0.2, h, 0.25]])); break;
-      case "blended": case "canted": {
-        const cant = sp.tip === "canted" ? 0.18 : 0.12;
-        ss.push(up([[0, 0, 0, 1], [-c * 0.25, h * 0.14, h * 0.2, 0.6], [-c * 0.55, h * (cant + 0.08), h * 0.55, 0.42], [-c * 0.95, h * (cant + 0.1), h, 0.24]])); break;
-      }
-      case "at": { const lower = up([[-c * 0.1, 0, 0, 0.7], [-c * 0.45, h * 0.12, -h * 0.38, 0.28]]); lower.lower = true; ss.push(up([[0, 0, 0, 1], [-c * 0.3, h * 0.12, h * 0.25, 0.55], [-c * 1.0, h * 0.18, h, 0.22]]), lower); break; }
-      case "curved": ss.push(up([[0, 0, 0, 1], [-c * 0.2, h * 0.18, h * 0.1, 0.8], [-c * 0.45, h * 0.28, h * 0.35, 0.6], [-c * 0.75, h * 0.3, h * 0.7, 0.42], [-c * 1.05, h * 0.3, h, 0.22]])); break;
+      // (the A320neo's sharklet: upright, a tight blend; a blended winglet (737NG, 757, 767, E-Jets): a wider one; a canted
+      // one (A330, 747-400): a sharp corner, leaning out; the A350's: one long curve; the 737 MAX's: a blended one up and a
+      // strake down)
+      case "sharklet": ss.push(sweep(0.2, 6, 0.25, 1.15)); break;
+      case "blended": ss.push(sweep(0.3, 5, 0.24, 0.95)); break;
+      case "canted": ss.push(sweep(0.08, 16, 0.24, 0.95)); break;
+      case "at": { const lower = up([[-c * 0.1, 0, 0, 0.7], [-c * 0.45, h * 0.12, -h * 0.38, 0.28]]); lower.lower = true; ss.push(sweep(0.25, 8, 0.22, 1.0), lower); break; }
+      case "curved": ss.push(sweep(0.55, 12, 0.22, 1.05)); break;
     }
     return ss;
-  }
-  // a small single-engined aeroplane or a twin: a cabin narrowing to the tail, a straight wing high or low, the
+  }  // a small single-engined aeroplane or a twin: a cabin narrowing to the tail, a straight wing high or low, the
   // propeller at the nose (or two on the wings), fixed or folding gear
   function single(sp, hi) {
     const { L, S, D } = sp, r = D / 2, n = hi ? 12 : 6, twin = sp.eng === "prop";
@@ -1173,7 +1322,7 @@ export function geometry() {
     }
     const ground = -(r + sp.hb), wr = 0.22 * Math.max(1, D / 1.2), mainX = xw - cw * 0.8;
     if (hi) {
-      const g = (x, y, top, rr) => { const bay = [x, y, top]; box([x - 0.06, y - 0.05, ground + rr], [x + 0.06, y + 0.05, top], 8, bay); wheel([x, y, ground + rr], rr, rr * 0.7, bay, 8); };
+      const g = (x, y, top, rr) => { const bay = [x, y, top]; box([x - 0.06, y - 0.05, ground + rr], [x + 0.06, y + 0.05, top], 8.01, bay); wheel([x, y, ground + rr], rr, rr * 0.7, bay, 8, null, 8, 8.02); };
       g(L / 2 - L * 0.1, 0, -r * 0.5, wr * 0.85);
       for (const s of [1, -1]) g(mainX, s * Math.max(r * 1.2, S * 0.12), sp.high ? -r * 0.6 : zw, wr);
     }
@@ -1202,8 +1351,8 @@ export function geometry() {
     box([-0.5, -r * 0.25, r + 0.0], [0.6, r * 0.25, r + 0.3], 6);
     const ground = -(r + 0.55);
     for (const s of [1, -1]) {
-      box([-body * 0.4, s * r * 0.9 - 0.05, ground], [body * 0.45, s * r * 0.9 + 0.05, ground + 0.1], 8);
-      if (hi) for (const x of [-body * 0.2, body * 0.25]) box([x - 0.05, s * r * 0.75 - 0.04, ground], [x + 0.05, s * r * 0.75 + 0.04, -r * 0.6], 8);
+      box([-body * 0.4, s * r * 0.9 - 0.05, ground], [body * 0.45, s * r * 0.9 + 0.05, ground + 0.1], 8.01);
+      if (hi) for (const x of [-body * 0.2, body * 0.25]) box([x - 0.05, s * r * 0.75 - 0.04, ground], [x + 0.05, s * r * 0.75 + 0.04, -r * 0.6], 8.01);
     }
     disc([0, 0, r + 0.35], sp.S / 2, -sp.rotor, "z", hi ? 20 : 12);
     disc([-L * 0.6, r * 0.12 + 0.08, r * 1.2], L * 0.08, -2, "y", 8);
@@ -1211,7 +1360,7 @@ export function geometry() {
   }
 
   // each model twice: in detail and plain (plain shared by close variants); then the shadow and the line
-  const rows = [], ids = Object.keys(SPEC);
+  const rows = [], ids = Object.keys(SPEC), anchors = {};
   ids.forEach((id, i) => { rowOf[id] = LIVERY_ROWS + i; rows.push(SPEC[id].fam && FAM[SPEC[id].fam] ? modelRow(SPEC[id]) : new Float32Array(64)); });
   const plans = {};
   for (const id of ids) for (const hi of [true, false]) {
@@ -1219,7 +1368,9 @@ export function geometry() {
     const sp = SPEC[id], first = ix.length, v0 = v.length / 7;
     ROW = rowOf[id];
     plan = hi ? [] : null;
-    const { dx, dz } = (sp.kind === "heli" ? heli : sp.kind === "single" || sp.fam === "twin" ? single : airliner)(sp, hi);
+    const { dx, dz, anch } = (sp.kind === "heli" ? heli : sp.kind === "single" || sp.fam === "twin" ? single : airliner)(sp, hi);
+    // (the lights' places, moved with the model)
+    if (hi && anch) anchors[id] = Object.fromEntries(Object.entries(anch).filter(([, p]) => p).map(([k, p]) => [k, [p[0] + dx, p[1], p[2] + dz]]));
     if (hi) plans[id] = plan.map((q) => ({ k: q.k, pts: q.pts.map(([x, y]) => [x + dx, y]) }));
     plan = null;
     // (moved so that the main gear stands at the origin; the discs last, drawn over what is behind them)
@@ -1270,7 +1421,7 @@ export function geometry() {
   const H = LIVERY_ROWS + rows.length, table = new Float32Array(16 * 4 * H);
   LIVERY_IDS.forEach((k, i) => table.set(liveryRow(LIVERIES[k]), i * 64));
   rows.forEach((r, i) => table.set(r, (LIVERY_ROWS + i) * 64));
-  return { v: out, ix: new Uint32Array(ix), stride: STRIDE, meshes, detail, low, shadow, stalk, spins, plans, table: { w: 16, h: H, data: table }, rowOf,
+  return { v: out, ix: new Uint32Array(ix), stride: STRIDE, meshes, detail, low, shadow, stalk, spins, plans, table: { w: 16, h: H, data: table }, rowOf, anchors,
     attribs: [["a_p", 3, 0], ["a_n", 3, 3], ["a_m", 1, 6], ["a_o", 3, 7], ["a_z", 4, 10]] };
 }
 
@@ -1335,13 +1486,21 @@ void gearMove(inout vec3 p, inout vec3 n, inout float m, vec3 o, vec4 z, float g
     fold = 1.0 - (s < 0.8 ? 0.85 * (s / 0.8) * (s / 0.8) : 0.85 + 0.15 * sin((s - 0.8) / 0.2 * 1.5707963));
     door = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.78, 0.98, t));
   }
-  float k = m - 8.0;
+  // (the part's kind rides in the material: a tyre as it is; the gear's steel, a hub and an oleo's chrome 0.01, 0.02 and
+  // 0.03 over a leg's 8, 0.03, 0.06 and 0.09 over the nose wheels' 8.3, the steel 0.025 and a hub 0.05 over a bogie's;
+  // painted as 24, 25 and 26, the tyres 8)
+  float k = m - 8.0, part = 0.0;
+  if (k > 0.315) { part = floor((k - 0.3) / 0.03 + 0.5); k = 0.3; }
+  else if (k > 0.2474 && k < 0.27) { part = 2.0; k -= 0.05; }
+  else if (k > 0.2224 && k < 0.2474) { part = 1.0; k -= 0.025; }
+  else if (k > 0.005 && k < 0.035) { part = floor(k / 0.01 + 0.5); k = 0.0; }
+  float pm = part < 0.5 ? 8.0 : 23.0 + part;
   if (k > 0.08 && k < 0.18) {
     // (a door of the bay: closed it is the fuselage's own skin, so not drawn)
     float fa = length(z.xyz);
     if (door < 0.004 || fa < 1e-4) { p = o; return; }
     vec3 ax = z.xyz / fa; p = o + gearRot(p - o, ax, fa * door); n = gearRot(n, ax, fa * door);
-    m = k > 0.13 ? 13.0 : 8.0;
+    m = k > 0.13 ? 13.0 : 24.0;
     return;
   }
   vec3 h = o;
@@ -1366,7 +1525,7 @@ void gearMove(inout vec3 p, inout vec3 n, inout float m, vec3 o, vec4 z, float g
     p = o + gearRot(p - o, vec3(0.0, 1.0, 0.0), tl); n = gearRot(n, vec3(0.0, 1.0, 0.0), tl);
     h = o + vec3(0.0, 0.0, (k - 0.2) / 0.002);
   }
-  m = k > 0.04 && k < 0.08 ? 13.0 : 8.0;
+  m = k > 0.04 && k < 0.08 ? 13.0 : pm;
   float fa = length(z.xyz);
   if (fa < 1e-4) { p = mix(p, h, fold); return; }
   vec3 ax = z.xyz / fa;
@@ -1384,6 +1543,9 @@ float rpane(float a, float b, float r) {
   return min(a, b);
 }
 uniform highp sampler2D u_pal;
+// (u_night: 0 by day to 1 at night, the cabin's windows lit from inside and the sun's light going; u_eye: the direction
+// to the camera, east, north and up. A page that sets neither draws by day, seen from above)
+uniform float u_night; uniform vec3 u_eye;
 vec4 T(int row, int i) { return texelFetch(u_pal, ivec2(i, row), 0); }
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // how much of a pixel lies past an edge (d: signed distance, w: its change per pixel)
@@ -1439,8 +1601,8 @@ vec3 tailPaint(int lv, float u, float h, vec3 icol) {
 }
 // the fuselage: xm metres back from the nose, phi the angle from the top, surf 2 a small aircraft's (no windows
 // painted); 4 and more the 747's, its height in it (hz, metres over the centre line: its cockpit windows by height)
-vec3 bodyPaint(int lv, int mr, float xm, float phi, float surf, vec3 icol, out float glass) {
-  glass = 0.0;
+vec3 bodyPaint(int lv, int mr, float xm, float phi, float surf, vec3 icol, out float glass, out float cabin) {
+  glass = 0.0; cabin = 0.0;
   float hz = -99.0;
   if (surf > 3.5) { hz = (surf - 4.0) * 40.0 - 10.0; surf = 0.0; }
   vec4 G = T(mr, 0);
@@ -1554,6 +1716,9 @@ vec3 bodyPaint(int lv, int mr, float xm, float phi, float surf, vec3 icol, out f
     float k = mix(band, pane, smoothstep(2.5, 6.0, ppx)) * smoothstep(0.35, 1.2, hpx) * (1.0 - smoothstep(0.45, 0.6, fx));
     c = mix(c, gl, k);
     glass = max(glass, k);
+    // (the cabin behind them, lit at night: most of the panes, a shade drawn here and there; far out the band)
+    float wi = floor((xm - Wr.x) / pitch + 0.5), on = step(0.2, fract(sin(wi * 12.9898 + float(r) * 78.233 + float(mr) * 3.7) * 43758.5453));
+    cabin = max(cabin, k * mix(0.8, on, smoothstep(2.5, 6.0, ppx)));
   }
   // the cockpit's windows: the windscreen (two panes over the nose, a post between them), one or two side windows
   // behind it, thin frames between them (A350: in a dark mask). The 747's by height
@@ -1585,7 +1750,7 @@ vec3 bodyPaint(int lv, int mr, float xm, float phi, float surf, vec3 icol, out f
     float rimK = (cov(inside + C5.y, fw) - cov(inside, fw)) * closeK;
     c = mix(c, vec3(0.11, 0.12, 0.14), rimK * 0.85);
     if (C3.z > 0.5) { float region = min(min(xm - C0.x + 0.25, C0.w - xm + 0.3), min(dB + 0.22, (C3.x + 0.05 - hc) * R)); c = mix(c, vec3(0.05, 0.06, 0.08), cov(region, fw)); }
-    vec3 cg = lum(body) < 0.33 ? light : vec3(0.05, 0.07, 0.1);
+    vec3 cg = lum(body) < 0.33 ? light : vec3(0.03, 0.04, 0.06);
     c = mix(c, cg, cp);
     glass = max(glass, cp);
   }
@@ -1600,7 +1765,8 @@ vec3 shoulder(vec3 x) { return mix(x, 0.85 + 0.15 * (1.0 - exp(-(x - 0.85) / 0.1
 vec3 sunLit(vec3 c, vec3 N, out float d, out float sky) {
   vec3 L = normalize(vec3(0.45, 0.62, 0.68));
   d = max(dot(N, L), 0.0); sky = 0.5 + 0.5 * N.z;
-  return c * (vec3(0.79, 0.81, 0.84) + 0.1 * sky + vec3(1.0, 0.96, 0.88) * 0.36 * d);
+  // (at night the sun's share goes down to a moon's, the sky's a little)
+  return c * ((vec3(0.79, 0.81, 0.84) + 0.1 * sky) * (1.0 - 0.12 * u_night) + vec3(1.0, 0.96, 0.88) * 0.36 * d * (1.0 - 0.55 * u_night));
 }
 // far out: the fuselage's top and belly, its nose and the tail's colour on it, the fin's main colour, the engines'
 // and winglets' colours; none of the windows or lines, no shine
@@ -1619,7 +1785,7 @@ vec3 farPaint(int m, vec4 z, int lv, vec3 icol, vec3 N) {
   }
   else if (m == 1 || m == 12) c = tail;
   else if (m == 3) c = T(lv, 9).rgb;
-  else if (m == 2 || m == 6 || m == 8 || m == 11) c = vec3(0.2, 0.22, 0.25);
+  else if (m == 2 || m == 6 || m == 8 || m == 11 || m == 22 || m == 24 || m == 25 || m == 26) c = vec3(0.2, 0.22, 0.25);
   return shoulder(sunLit(c, N, d, sky));
 }
 // (FAR defined: the program for far out, below zoom 9, where each aircraft is a few dozen pixels: the plain paint
@@ -1627,42 +1793,86 @@ vec3 farPaint(int m, vec4 z, int lv, vec3 icol, vec3 N) {
 #ifdef FAR
 vec3 paint(int m, vec4 z, int lv, vec3 icol, vec3 N, out float gloss) { gloss = 0.0; return farPaint(m, z, lv, icol, N); }
 #else
+// Materials beyond those of geometry(): 21 a part on the fuselage in its colour (a radome), 22 a fan in its duct (z: its
+// own coordinates and the blades' number), 23 an antenna, 24 the gear's steel, 25 a wheel's hub, 26 an oleo's chrome
+// (24 to 26 from gearMove), 27 a beacon's red lens; 8 is the tyres' rubber. metal: bare or polished metal, mirroring
+// the sky; ao: a little shade under the belly and at the wing's root
 vec3 paint(int m, vec4 z, int lv, vec3 icol, vec3 N, out float gloss) {
   gloss = 0.0;
   int mr = int(z.w + 0.5);
-  gloss = 0.35;
   vec3 c = vec3(0.93, 0.93, 0.92);
-  float glass = 0.0;
+  float glass = 0.0, cabin = 0.0, metal = 0.0, ao = 1.0;
   // (a military type with no livery known: grey all over)
   bool mil = lv == 0 && T(mr, 13).z > 0.5;
-  if (m == 0) { c = bodyPaint(lv, mr, z.x, z.y, z.z, icol, glass); if (mil) c = mix(vec3(0.5, 0.54, 0.57), c, glass); }
+  if (m == 0) {
+    c = bodyPaint(lv, mr, z.x, z.y, z.z, icol, glass, cabin); if (mil) c = mix(vec3(0.5, 0.54, 0.57), c, glass);
+    ao = 0.9 + 0.1 * smoothstep(-1.0, -0.45, z.z > 0.5 && z.z < 1.5 ? 1.0 : cos(z.y));
+  }
   else if (m == 1 && mil) c = vec3(0.47, 0.51, 0.54);
-  else if (m == 1) c = z.z > 8.5 ? (T(lv, 5).r < -0.5 ? icol : T(lv, 5).rgb) : tailPaint(lv, z.x, z.y, icol);
+  else if (m == 1) {
+    c = z.z > 8.5 ? (T(lv, 5).r < -0.5 ? icol : T(lv, 5).rgb) : tailPaint(lv, z.x, z.y, icol);
+    // (the fin's leading edge: bare metal)
+    if (z.z < 8.5) { metal = cov(0.016 - z.x, fwidth(z.x)); c = mix(c, vec3(0.8, 0.82, 0.85), metal); }
+  }
   else if (m == 2) { c = vec3(0.06, 0.08, 0.11); glass = 1.0; }
   else if (m == 3) {
-    // the nacelle: the livery's colour, a polished lip unless painted, chevrons at the nozzle
+    // the nacelle: the livery's colour, its lip bare metal, the duct inside darker toward the fan; a nozzle cut in
+    // chevrons (the gaps between the teeth left out)
     vec4 E = T(lv, 9);
     c = mil ? vec3(0.47, 0.51, 0.54) : E.rgb;
-    if (z.z < -0.5) c = vec3(0.2, 0.22, 0.25);
-    else if (E.a < 0.5 || z.x < 0.04) c = mix(c, vec3(0.78, 0.8, 0.83), cov(0.045 - z.x, fwidth(z.x)));
-    // (chevrons: the nozzle's edge cut in teeth, the core showing between them)
-    if (z.z > 1.5) { float t = fract(z.y * 1.9099), tooth = 0.07 * (1.0 - abs(2.0 * t - 1.0)); c = mix(c, vec3(0.3, 0.32, 0.35), cov(z.x - (1.0 - tooth), fwidth(z.x))); }
+    if (z.z < -0.5) c = mix(vec3(0.3, 0.32, 0.35), vec3(0.07, 0.08, 0.095), smoothstep(0.02, 0.24, z.x));
+    else { metal = cov(0.045 - z.x, fwidth(z.x)); c = mix(c, vec3(0.8, 0.82, 0.85), metal); }
+    if (z.z > 1.5) { float t = fract(z.y * 2.8648), tooth = 0.075 * (1.0 - abs(2.0 * t - 1.0)); if (z.x > 1.0 - tooth) discard; }
   }
-  else if (m == 4) c = mil ? vec3(0.5, 0.54, 0.57) : vec3(0.8, 0.82, 0.85);
+  else if (m == 4) {
+    c = mil ? vec3(0.5, 0.54, 0.57) : vec3(0.8, 0.82, 0.85);
+    // (a wing's, tailplane's or pylon's leading edge: bare metal; the wing's root in the fuselage's shade, z.z its span share)
+    if (!mil && abs(z.x - 0.5) > 0.001) { metal = cov(0.02 - z.x, fwidth(z.x)); c = mix(c, vec3(0.83, 0.85, 0.88), metal); }
+    if (z.z > 0.0005) ao = 1.0 - 0.12 * (1.0 - smoothstep(0.02, 0.16, z.z));
+  }
   else if (m == 6) c = vec3(0.16, 0.18, 0.2);
-  else if (m == 8) c = vec3(0.24, 0.26, 0.29);
+  else if (m == 8) c = vec3(0.085, 0.088, 0.095);
   // (the outside of a gear door: light grey, as most bellies)
   else if (m == 13) c = vec3(0.8, 0.81, 0.83);
   else if (m == 12 && mil) c = vec3(0.47, 0.51, 0.54);
   else if (m == 12) { vec4 Wl = T(lv, 10); c = Wl.r < -0.5 ? (T(lv, 5).r < -0.5 ? icol : T(lv, 5).rgb) : Wl.rgb; }
-  else if (m == 11) c = vec3(0.56, 0.58, 0.61);   // (the core and plug: metal)
-  gloss = glass > 0.5 ? 1.0 : m == 0 || m == 1 || m == 3 || m == 12 ? 0.4 : 0.15;
+  else if (m == 11) {
+    // the engine's metal: the core's cowl (surface 0; 4: its nozzle cut in chevrons), the dark nozzle (1), the plug,
+    // heat-stained toward its tip (2), a spinner (3)
+    c = vec3(0.56, 0.58, 0.61); metal = 0.45;
+    if (z.z > 3.5) { float t = fract(z.y * 2.2282), tooth = 0.2 * (1.0 - abs(2.0 * t - 1.0)); if (z.x > 1.0 - tooth) discard; }
+    else if (z.z > 2.5) { c = vec3(0.72, 0.74, 0.77); metal = 0.6; }
+    else if (z.z > 0.5) { c = mix(vec3(0.06, 0.065, 0.075), mix(vec3(0.5, 0.47, 0.44), vec3(0.36, 0.34, 0.33), z.x), clamp(z.z - 1.0, 0.0, 1.0)); metal = 0.3 * clamp(z.z - 1.0, 0.0, 1.0); }
+  }
+  else if (m == 21) c = mil ? vec3(0.5, 0.54, 0.57) : T(lv, 0).rgb;
+  else if (m == 22) {
+    // the fan in its duct: dark blades swept round the hub, each lighter along one edge, the rim deep in shade; from
+    // afar their mean
+    float r = length(z.xy), nb = max(z.z, 2.0), ta = (atan(z.y, z.x) + 0.9 * r) * nb / 6.2831853, tw = fract(ta);
+    float fw = length(fwidth(z.xy)) / max(r, 0.08) * nb / 6.2831853;
+    float blade = mix(smoothstep(0.0, 0.22, tw) * (1.0 - smoothstep(0.6, 1.0, tw)), 0.5, clamp(fw * 1.6 - 0.2, 0.0, 1.0));
+    c = mix(vec3(0.03, 0.035, 0.045), vec3(0.2, 0.21, 0.235), blade) * (1.0 - 0.55 * smoothstep(0.45, 1.0, r));
+  }
+  else if (m == 23) c = vec3(0.86, 0.87, 0.88);
+  else if (m == 24) { c = vec3(0.6, 0.62, 0.65); metal = 0.35; }
+  else if (m == 25) { c = vec3(0.76, 0.77, 0.79); metal = 0.5; }
+  else if (m == 26) { c = vec3(0.86, 0.88, 0.9); metal = 1.0; }
+  else if (m == 27) { c = vec3(0.72, 0.1, 0.08); glass = 0.6; }
+  gloss = glass > 0.5 ? 1.0 : max(metal, m == 0 || m == 1 || m == 3 || m == 12 || m == 21 ? 0.4 : m == 4 ? 0.25 : 0.15);
   float d, sky;
-  vec3 lit = sunLit(c, N, d, sky);
-  // the sky in the glass, and a little shine on the paint
-  if (glass > 0.0) lit = mix(lit, lit + vec3(0.16, 0.2, 0.26) * sky, glass * 0.8);
-  vec3 H = normalize(normalize(vec3(0.45, 0.62, 0.68)) + vec3(0.0, 0.0, 1.0));
-  lit += vec3(1.0) * pow(max(dot(N, H), 0.0), 28.0) * 0.18 * gloss;
+  vec3 lit = sunLit(c, N, d, sky) * ao;
+  // what shines mirrors the sky above and the ground below: glass deep and dark with the sky in it, bare metal bright,
+  // paint with a sheen where it is seen at a flat angle; then the sun's glint
+  vec3 V = dot(u_eye, u_eye) > 0.25 ? normalize(u_eye) : vec3(0.0, 0.0, 1.0), Ls = normalize(vec3(0.45, 0.62, 0.68));
+  vec3 Rv = reflect(-V, N), H = normalize(Ls + V);
+  float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0), shine = max(metal, glass);
+  vec3 env = mix(vec3(0.33, 0.34, 0.33), vec3(0.62, 0.74, 0.92), smoothstep(-0.25, 0.35, Rv.z)) * (1.0 - 0.8 * u_night);
+  if (glass > 0.0) lit = mix(lit, lit * 0.6 + env * (0.2 + 0.6 * fres), glass * 0.85);
+  lit = mix(lit, lit * 0.6 + env * 0.45, metal * 0.7);
+  lit += env * fres * 0.1 * gloss * (1.0 - shine);
+  lit += vec3(1.0, 0.98, 0.94) * pow(max(dot(N, H), 0.0), mix(28.0, 80.0, shine)) * (0.18 + 0.45 * shine) * gloss * (1.0 - 0.75 * u_night);
+  // (the cabin's light in its windows at night, warm)
+  lit = mix(lit, vec3(1.0, 0.86, 0.6) * 0.96, cabin * u_night);
   return shoulder(lit);
 }
 #endif

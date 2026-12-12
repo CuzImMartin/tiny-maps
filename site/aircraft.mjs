@@ -1580,6 +1580,7 @@ export function startAircraft(map, maplibregl, { base, fps = "30", paused = () =
   };
 
   /* ---------- drawing ---------- */
+  let nightK = 0, nightT = -1e9;   // (the paint's night, see render)
   let geo = null, prog = null, progFar = null, progTag = null, vao = null, inst = new Float32Array(ST * 64), instBuf = null, tagBuf = null, tagIdx = null, tagCap = 0;
   let origin = [0, 0], nextFrame = 0, drawn = [], counts = null, starts = null;
   const t0Clock = performance.now();
@@ -1819,6 +1820,11 @@ export function startAircraft(map, maplibregl, { base, fps = "30", paused = () =
         gl.uniform1f(prog.u.u_pxm, mpp / unit);
         // (far out a turning propeller only strobes at that size: it stands still there)
         if (prog.u.u_time) gl.uniform1f(prog.u.u_time, shadows ? tm % 600 : 0);
+        // (for the paint, see PAINT_GLSL in site/aircraft-shapes.mjs: how far into the night it is at the view's middle,
+        // read again every half minute, and the direction to the camera, east, north and up, from the map's bearing and tilt)
+        if (TEST || now - nightT > 30000) { nightK = LIGHTS.nightAt(c.lat, c.lng, TEST); nightT = now; }
+        if (prog.u.u_night) gl.uniform1f(prog.u.u_night, nightK);
+        if (prog.u.u_eye) { const br = map.getBearing() * R, sp = Math.sin(pitch * R); gl.uniform3f(prog.u.u_eye, -Math.sin(br) * sp, -Math.cos(br) * sp, Math.cos(pitch * R)); }
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, palTex); gl.uniform1i(prog.u.u_pal, 0);
         gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.colorMask(true, true, true, true);
         gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -2444,8 +2450,14 @@ void main() {
     float nb = abs(v_bl), turn = v_bl > 0.0 ? 9.0 : 3.5;
     float a = atan(v_uv.y, v_uv.x) + u_time * turn + v_z;
     float fr = fract(a * nb / 6.2831853), d = min(fr, 1.0 - fr);
-    if (d < 0.035 + 0.09 * (1.0 - r) || r < 0.12) { o = vec4(0.11, 0.12, 0.14, 1.0) * 0.9 * v_a; return; }
-    o = vec4(0.5, 0.52, 0.55, 1.0) * 0.14 * v_a;
+    // (each blade dark and pitched: narrow at the root, widest two thirds out, a light band at its tip; behind it the
+    // way it turns its smear over the faint disc; a rotor's hub and a propeller's under its spinner dark)
+    float bw = 0.022 + 0.05 * sin(3.14159 * pow(clamp(r, 0.0, 1.0), 1.4)) / max(r, 0.3) * 0.6;
+    float blade = 1.0 - smoothstep(bw * 0.7, bw, d), tip = smoothstep(0.9, 0.93, r) * (1.0 - smoothstep(0.975, 1.0, r));
+    vec3 bc = mix(vec3(0.11, 0.12, 0.14), vec3(0.86, 0.82, 0.6), tip);
+    if (r < 0.12) { o = vec4(0.11, 0.12, 0.14, 1.0) * 0.9 * v_a; return; }
+    float sm = 0.13 + 0.3 * exp(-fr * 6.0) * step(0.0005, u_time);
+    o = vec4(mix(mix(vec3(0.5, 0.52, 0.55), bc, 0.6), bc, blade), 1.0) * mix(sm, 0.9, blade) * v_a * (1.0 - smoothstep(0.985, 1.0, r));
     return;
   }
   float gloss;

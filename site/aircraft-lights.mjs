@@ -104,7 +104,7 @@ export function anchorsOf(geo, SPEC) {
     out[id] = {
       tip: [tipLE - 0.15, tipY, tipZ], tipTE: [tipTE + 0.1, tipY, tipZ],
       tail: [tailX - 0.1, 0, tailZ],
-      top: FIN_BEACON.has(fam) && finTop > -1e8 ? [finX, 0, finTop + 0.15] : [bx, 0, top + 0.12],
+      top: FIN_BEACON.has(fam) && finTop > -1e8 ? [finX, 0, finTop + 0.06] : [bx, 0, top + 0.12],
       bot: [bx, 0, bot - 0.12],
       fin: finN ? [finXs / finN, 0, finZ0 + finH * 0.55] : null, finH,
       // (landing lights: the wing roots' leading edge, a light aircraft's or a helicopter's nose)
@@ -113,6 +113,20 @@ export function anchorsOf(geo, SPEC) {
       double: AIRBUS.has(fam), aftTips: BOEING_AFT.has(fam), belly: !NO_BELLY.has(fam), strobes: !heli,
       tailStrobe: sp.kind === "jet" && fam !== "biz", logo: LOGO_FAM.has(fam), small,
     };
+    // (the places the model itself gives, geometry().anchors in site/aircraft-shapes.mjs: the landing lights in the wing
+    // root's leading edge as the wing is built, the beacons on their lenses, the taxi lights on the nose gear's lamp, the
+    // white tail light on the APU exhaust's rim, the logo lights' lamps on the tailplane; each a few centimetres off its
+    // surface so the light is not half inside it. The corners' estimates above stay for the models without them)
+    const G = geo.anchors?.[id], o = out[id];
+    if (G) {
+      if (G.land && !small) o.land = [G.land[0] + 0.06, G.land[1], G.land[2]];
+      if (G.top && !FIN_BEACON.has(fam)) o.top = G.top;
+      if (G.bot) o.bot = G.bot;
+      if (G.gear && o.gear) o.gear = G.gear;
+      if (G.tail) o.tail = G.tail;
+      if (G.logo) o.logoL = G.logo;
+      if (G.tip) { o.tip = G.tip; o.tipTE = G.tipTE; }
+    }
   }
   return out;
 }
@@ -126,6 +140,12 @@ function sunEl(lat, lon, ms) {
   return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / R;
 }
 
+// how far into the night it is at a place: 0 by day to 1 with the sun 6 degrees under the horizon, as the lights' own
+// `night`; for the models' paint (site/aircraft.mjs: the cabin's windows lit). ?test: window.__lightsSun sets the sun
+export function nightAt(lat, lon, TEST = false) {
+  const el = TEST && typeof window !== "undefined" && window.__lightsSun != null ? window.__lightsSun : sunEl(lat, lon, Date.now());
+  return smooth(4, -6, el);
+}
 const ease = (v, want, k) => { v += ((want ? 1 : 0) - v) * k; return v < 0.002 ? 0 : v > 0.998 ? 1 : v; };
 // a pulse at `o` seconds into every cycle of P (phase ph): rising over `rise`, held `hold`, fading with `fall`; a pulse
 // that began after the frame before (tp) and is already fading still shows at its peak (the frame would miss it). Returns its level;
@@ -257,7 +277,7 @@ export function createAircraftLights(geo, SPEC, { TEST = false } = {}) {
         const k = st * L.strb * kS * 1.35 * (steady ? 1 : flashK), sg = 3 + 3 * night;
         put(tx - 0.35, ty, tz + 0.05, 1, 0, 0, STROBE, k, OMNI, 0, 0.35, 1.9, sg);
         put(tx - 0.35, -ty, tz + 0.05, 1, 0, 0, STROBE, k, OMNI, 0, 0.35, 1.9, sg);
-        if (a.tailStrobe) { const ax = a.tail[0], az = a.tail[2]; put(ax - 0.1, 0, az + 0.15, 1, 0, 0, STROBE, k * 0.9, OMNI, 0, 0.3, 1.7, sg); }
+        if (a.tailStrobe) { const ax = a.tail[0], az = a.tail[2]; put(ax - 0.03, 0, az + 0.04, 1, 0, 0, STROBE, k * 0.9, OMNI, 0, 0.3, 1.7, sg); }
       }
       // the beacons
       if (L.bcn > 0) {
@@ -280,7 +300,11 @@ export function createAircraftLights(geo, SPEC, { TEST = false } = {}) {
         put(gx - 0.05, -0.25, gz + 0.05, 0.866, -0.5, -0.05, LAMP, k * 0.7, BEAM, 0, 0.3, 1.2, glow);
       }
       // the fin washed with light (close in only: far out it would be a blob over the model)
-      if (L.logo > 0 && a.logo && a.fin && !sep && z >= 13) put(a.fin[0], 0, a.fin[2], 0, 0, 1, LOGO, L.logo * al * night * 0.5, WASH, 0, a.finH * 0.42, 0, 1.25);
+      if (L.logo > 0 && a.logo && a.fin && !sep && z >= 13) {
+        put(a.fin[0], 0, a.fin[2], 0, 0, 1, LOGO, L.logo * al * night * 0.5, WASH, 0, a.finH * 0.42, 0, 1.25);
+        // (and the two lamps that light it, on the tailplane's upper side, small)
+        if (a.logoL) for (const s of [1, -1]) put(a.logoL[0], s * a.logoL[1], a.logoL[2] + 0.04, 0, -s * 0.5, 0.87, LOGO, L.logo * al * night * 0.4, OMNI, 0, 0.14, 0.9, 1.6);
+      }
       if (TEST) states.set(p.hex, { bcn: L.bcn, strb: L.strb, land: L.land, taxi: L.taxi, logo: L.logo, night, onRw: L.onRw, air: L.air, st, bt, bb, P: L.P });
     }
     stats.lights = n; stats.planes = drawn.length;
