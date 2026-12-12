@@ -12,7 +12,7 @@
 // deploy for a year and the cockpit failed with "does not provide an export")
 const { R, clamp, mix, smooth, norm, cross, dot, sub, add, mul, at, col, Mesh, STRIDE, frame, lerp3 } = await import(new URL("./cockpit-kit.mjs" + new URL(import.meta.url).search, import.meta.url).href);
 const { FAMILIES, familyOf, build } = await import(new URL("./cockpit-decks.mjs" + new URL(import.meta.url).search, import.meta.url).href);
-const { atlas, pfd, pfdAux, pfdAuxKey, pfdWidth, nd, ndRange, ewd, sd, mcdu, lcd, six, xpdr, baro, standby, approach, airData } = await import(new URL("./cockpit-paint.mjs" + new URL(import.meta.url).search, import.meta.url).href);
+const { atlas, pfd, pfdAux, pfdAuxKey, pfdWidth, nd, ndRange, ewd, sd, mcdu, lcd, six, xpdr, baro, standby, approach, airData, hud } = await import(new URL("./cockpit-paint.mjs" + new URL(import.meta.url).search, import.meta.url).href);
 
 export { FAMILIES, familyOf };
 export const FAMILY_IDS = Object.keys(FAMILIES);
@@ -76,7 +76,7 @@ function lighting(el, dirA) {
   return {
     sunCol, sunDir: dirA, skyCol, skyDir: norm([1, 0, 0.7]),
     amb: [0.24, 0.255, 0.28].map((v) => v * day + 0.0008),
-    flood: [0.03, 0.022, 0.014].map((v) => v * (night + dusk * 0.5)),
+    flood: [0.046, 0.034, 0.021].map((v) => v * (night + dusk * 0.5)),
     spill: [0.3, 0.38, 0.5].map((v) => v * (0.08 + night * 0.6)),
     backlit: 0.12 + 0.88 * Math.max(night, dusk * 0.7),
     disp: 1.0 - night * 0.25,
@@ -84,7 +84,7 @@ function lighting(el, dirA) {
     // own, so any filter reads as tinted glass); the night lives inside, in the floods, the legends and the screens.
     // Only the sky's faint reflection at grazing angles, by day)
     glass: { k: 1, c: [0, 0, 0], refl: day },
-    expo: 1.6 - night * 0.25,
+    expo: 1.6 - night * 0.25, night,
   };
 }
 
@@ -96,54 +96,117 @@ out vec3 v_p; out vec3 v_n; out vec4 v_c; out vec2 v_t; flat out int v_m;
 void main() { v_p = a_p; v_n = a_n; v_c = a_c; v_t = a_t; v_m = int(a_m + 0.5); gl_Position = u_pv * vec4(a_p, 1.0); }`;
 const FS = `#version 300 es
 precision highp float;
+//SUNWIN
 uniform sampler2D u_atlas; uniform sampler2D u_glow; uniform sampler2D u_disp;
 uniform vec3 u_eye; uniform vec3 u_skyCol; uniform vec3 u_skyDir; uniform vec3 u_sunCol; uniform vec3 u_sunDir; uniform vec3 u_amb; uniform vec3 u_flood;
 uniform vec3 u_spill; uniform vec3 u_hood; uniform float u_hole; uniform vec4 u_lights[8]; uniform int u_nl; uniform float u_backlit; uniform float u_dispK; uniform vec4 u_glass; uniform float u_expo;
+uniform vec4 u_win[40]; uniform int u_nw; uniform vec4 u_room; uniform float u_night;
 in vec3 v_p; in vec3 v_n; in vec4 v_c; in vec2 v_t; flat in int v_m; out vec4 o;
 vec3 lin(vec3 c) { return c * c * (c * 0.3 + 0.7); }
 vec3 tone(vec3 c) { c = 1.0 - exp(-c * u_expo); return pow(c, vec3(1.0 / 2.2)); }
+#ifdef SUNWIN
+// (the sun on a point: only where the way to the sun leaves through a window's opening, not through a post, the roof
+// or a wall. Per window that faces the sun, made on the CPU for the sun's direction: the pane's plane scaled so that it
+// gives the way's length to the pane, and its four edges as planes along the sun's direction, the inside positive; no
+// division, five dot products a window. Nor through the glareshield's top; the patch's edge softer with the distance,
+// as a real penumbra. Only where the surface faces the sun; on a phone not at all (u_room.w: the flat share of before,
+// by how open the part is), each pane costs every lit pixel five dot products)
+float sunThrough(vec3 p) {
+  float vis = 0.0; vec4 P = vec4(p, 1.0);
+  for (int i = 0; i < 8; i++) {
+    if (i >= u_nw) break;
+    float t = u_win[i * 5].w - dot(u_win[i * 5].xyz, p);
+    float e = min(min(dot(u_win[i * 5 + 1], P), dot(u_win[i * 5 + 2], P)), min(dot(u_win[i * 5 + 3], P), dot(u_win[i * 5 + 4], P)));
+    vis = max(vis, step(0.0, t) * clamp(e * (60.0 - 18.0 * min(t, 2.5)) + 0.25, 0.0, 1.0));
+  }
+  // (the glareshield's top between its lip and the windscreen's foot hides the sun from what lies under it)
+  float tg = (u_room.y - p.z) / max(u_sunDir.z, 0.02); vec3 X = p + u_sunDir * tg;
+  if (p.z < u_hood.y + 0.06 && tg > 0.0 && X.x > u_hood.x - 0.02 && X.x < u_room.z && abs(X.y) < u_hood.z) vis = 0.0;
+  return vis;
+}
+#endif
 void main() {
   vec3 n = normalize(v_n), V = normalize(u_eye - v_p);
   if (dot(n, V) < 0.0) n = -n;
-  float occ = v_c.a, fr = pow(1.0 - max(dot(n, V), 0.0), 5.0);
+  float occ = v_c.a, fr = pow(1.0 - max(dot(n, V), 0.0), 5.0), hood = 1.0;
+  bool gaps = u_glass.a < 0.0;
   // (under the glareshield's hood the panel lies in its shade, darkest just under the lip)
-  if (v_p.x > u_hood.x - 0.12 && v_p.z < u_hood.y && abs(v_p.y) < u_hood.z) occ *= mix(0.42, 1.0, smoothstep(0.0, 0.26, u_hood.y - v_p.z) * 0.85 + 0.15 * step(v_p.x, u_hood.x - 0.06));
-  // (the glass, premultiplied over the map: clear, only the sky's reflection at grazing angles where the sky is behind
-  // the pane, at most 4 per cent, by day (u_glass.a))
+  if (v_p.x > u_hood.x - 0.12 && v_p.z < u_hood.y && abs(v_p.y) < u_hood.z) { hood = smoothstep(0.0, 0.26, u_hood.y - v_p.z) * 0.85 + 0.15 * step(v_p.x, u_hood.x - 0.06); occ *= mix(0.42, 1.0, hood); }
+  // (the glass, premultiplied over the map: clear; the sky's reflection only at grazing angles where the sky is behind
+  // the pane and along the pane's very edge (the seal's shadow line), by day; at night a breath of the deck's own
+  // light along the edge. The middle of every pane stays untouched)
   if (v_m == 3) {
     // (the gaps' check, scripts/cockpit-gaps.html, u_glass.a below 0: the glass adds its colour, so the open window
     // turns white over the outside's magenta and anything outside seen through it gets the glass's full green)
-    if (u_glass.a < 0.0) { o = vec4(u_glass.rgb, 0.0); return; }
+    if (gaps) { o = vec4(u_glass.rgb, 0.0); return; }
     float refl = 0.04 * u_glass.a * smoothstep(0.35, 1.0, fr * 4.0) * smoothstep(-0.05, 0.15, -V.z);
-    o = vec4(min(u_skyCol, vec3(1.0)) * refl, refl); return;
+    float e = min(min(v_t.x, 1.0 - v_t.x), min(v_t.y, 1.0 - v_t.y)), edge = 1.0 - smoothstep(0.0, 0.035, e);
+    vec3 rc = min(u_skyCol, vec3(1.0)) * (refl + 0.05 * u_glass.a * edge) + vec3(0.05, 0.035, 0.02) * u_night * edge * 0.5;
+    float ra = refl + (0.07 * u_glass.a + 0.05 * u_night) * edge;
+    o = vec4(rc, ra); return;
+  }
+  // (a head-up display's combiner: a pane of its own, a breath of green-grey, a little more at its edge and at a slant)
+  if (v_m == 9) {
+    if (gaps) { o = vec4(0.0); return; }
+    float e = min(min(v_t.x, 1.0 - v_t.x), min(v_t.y, 1.0 - v_t.y)), edge = 1.0 - smoothstep(0.0, 0.05, e);
+    float a = 0.018 + 0.07 * edge + 0.2 * fr;
+    o = vec4((vec3(0.10, 0.16, 0.12) * (0.4 + u_glass.a) + min(u_skyCol, vec3(1.0)) * 0.3 * fr) * a, a); return;
+  }
+  // (its symbols: light added over the world, drawn in a pass of its own)
+  if (v_m == 12) {
+    if (gaps) { o = vec4(0.0); return; }
+    vec3 page = texture(u_disp, v_t).rgb;
+    o = vec4(page * page * (0.6 + 1.1 * u_glass.a), 0.0); return;
   }
   if (v_m == 2) {
     if (u_hole > 0.5) { o = vec4(0.0); return; }
     vec3 e = lin(texture(u_disp, v_t).rgb) * u_dispK * 1.3;
-    o = vec4(tone(e + u_skyCol * (0.015 + 0.05 * fr) * occ), 1.0); return;
+    // (the screen's glass: dark and glossy, the sky's sheen on it at a slant)
+    o = vec4(tone(e + u_skyCol * (0.014 + 0.08 * fr) * occ), 1.0); return;
   }
   // (the backing behind the deck's parts (7): never seen where they meet; orange in the gaps' check)
-  if (v_m == 7 && u_glass.a < 0.0) { o = vec4(1.0, 0.5, 0.0, 1.0); return; }
+  if (v_m == 7 && gaps) { o = vec4(1.0, 0.5, 0.0, 1.0); return; }
   vec3 base = v_m == 1 ? lin(texture(u_atlas, v_t).rgb) : v_c.rgb;
   if (v_m == 4) { o = vec4(tone(base * 3.0), 1.0); return; }
-  // (the sky through the windows, the sun on what faces it, a little fill; at night the floods and the screens' glow)
-  float hemi = 0.5 + 0.5 * dot(n, u_skyDir);
-  vec3 L = u_amb * (0.6 + 0.4 * occ) + u_skyCol * hemi * occ * 0.8 + u_sunCol * max(dot(n, u_sunDir), 0.0) * occ * occ;
-  L += u_flood * (0.55 + 0.45 * max(n.z, 0.0) + 0.3 * max(-n.x, 0.0)) * (0.4 + 0.6 * occ);
+  // (a part lit from within at night, plain by day: 14)
+  // (the footwells and the floor lie deep: less of the sky reaches them)
+  occ *= mix(0.5, 1.0, smoothstep(u_room.x, u_room.x + 0.5, v_p.z));
+  // (the sky through the windows, the sun on what faces it and sees it through a window, a little fill, the sunlit
+  // deck's own bounce; at night the floods, the glareshield's wash on the panel and the screens' glow)
+  float hemi = 0.5 + 0.5 * dot(n, u_skyDir), ndl = max(dot(n, u_sunDir), 0.0), sun = u_room.w * occ * occ;
+#ifdef SUNWIN
+  if (u_nw > 0 && ndl > 0.0) sun = sunThrough(v_p + n * 0.004) * smoothstep(0.35, 0.9, hood) * (0.35 + 0.65 * occ);
+#endif
+  vec3 L = u_amb * (0.6 + 0.4 * occ) + u_skyCol * hemi * occ * 0.8 + u_sunCol * (ndl * sun + 0.035 * occ * (0.5 + 0.5 * n.z));
+  L += u_flood * (0.55 + 0.45 * max(n.z, 0.0) + 0.3 * max(-n.x, 0.0) + 0.35 * max(-n.z, 0.0)) * (0.4 + 0.6 * occ);
+  L += u_flood * vec3(1.0, 0.82, 0.6) * (1.0 - hood) * 2.2 * max(-n.x + 0.2, 0.0);
   for (int i = 0; i < 8; i++) {
     if (i >= u_nl) break;
     vec3 d = u_lights[i].xyz - v_p; float dd = dot(d, d);
     L += u_spill * u_lights[i].w * max(dot(n, d * inversesqrt(dd)), 0.0) / (1.0 + dd * 24.0);
   }
   vec3 c = base * L;
-  // (a sheen: sharper on metal and lacquer, none on cloth)
-  float k = v_m == 5 ? 0.6 : v_m == 6 ? 0.0 : 0.12, p = v_m == 5 ? 60.0 : 14.0;
-  vec3 H = normalize(u_skyDir + V);
-  c += (u_skyCol + u_sunCol * 0.3) * pow(max(dot(n, H), 0.0), p) * k * occ + u_skyCol * fr * 0.04 * occ;
-  if (v_m == 1) c += lin(texture(u_glow, v_t).rgb) * u_backlit * 0.5;
+  // (the sheen per material: painted panels and matte plastic a broad faint one, lacquer and bare metal (5) sharp,
+  // brushed and anodized metal (11) sharper and tinted by the metal, black gloss (13) a mirror's edge, leather and
+  // padding (10) soft, rubber (8) almost none, cloth and sheepskin (6) none but a light fuzz at the rim)
+  float k = 0.12, p = 14.0, f0 = 0.04;
+  if (v_m == 5) { k = 0.6; p = 60.0; } else if (v_m == 11) { k = 1.0; p = 110.0; f0 = 0.3; } else if (v_m == 13) { k = 0.5; p = 160.0; f0 = 0.09; }
+  else if (v_m == 10) { k = 0.16; p = 9.0; } else if (v_m == 8) { k = 0.025; p = 6.0; f0 = 0.01; } else if (v_m == 6) { k = 0.0; f0 = 0.0; }
+  vec3 H = normalize(mix(u_skyDir, u_sunDir, sun) + V);
+  vec3 tint = v_m == 11 ? mix(vec3(1.0), base * 2.5 + 0.25, 0.6) : vec3(1.0);
+  c += tint * (u_skyCol * occ + u_sunCol * (0.3 * occ + 1.6 * sun)) * pow(max(dot(n, H), 0.0), p) * k;
+  c += u_skyCol * fr * f0 * occ + u_flood * fr * f0 * 6.0;
+  float rim = 1.0 - max(dot(n, V), 0.0);
+  if (v_m == 6) c += base * (u_skyCol * 0.35 + u_sunCol * 0.1 * sun) * rim * rim * occ;
+  if (v_m == 1) c += lin(texture(u_glow, v_t).rgb) * u_backlit * 0.7;
+  if (v_m == 14) c += v_c.rgb * u_backlit * 1.6;
   o = vec4(tone(c), 1.0);
 }`;
 
+// (the deck's shader in two makes: with the sun's patches through the windows (by day, not on a phone), and without
+// (at night, and on a phone always: there the flat share of before). Guarded only by a uniform, the patches' loop
+// cost a software renderer its time at night too)
+const fsOf = (sunWin) => FS.replace("//SUNWIN", sunWin ? "#define SUNWIN 1" : "");
 // (the cached deck put over the map and the screens: one texture over the whole view, its alpha premultiplied)
 const BLIT_VS = `#version 300 es
 in vec3 a_p; out vec2 v_t;
@@ -170,7 +233,7 @@ function program(gl, vs, fs) {
 const PAGES = {
   pfd: [512, 512, 0], nd: [512, 512, 100], ewd: [512, 512, 400], sd: [512, 512, 900],
   pfdw: [768, 512, 0], ndw: [768, 512, 100], ewdw: [768, 512, 400], sdw: [768, 512, 900], oit: [512, 384, 900],
-  mcdu: [256, 256, 1500], mfd: [384, 384, 1500], lcd: [512, 64, 300], stby: [128, 128, 0], isis: [256, 256, 0], sasi: [128, 128, 0], salt: [128, 128, 0], six: [768, 512, 0], xpdr: [256, 64, 1000], baro: [160, 64, 1000], apl: [256, 16, 0],
+  mcdu: [256, 256, 1500], mfd: [384, 384, 1500], lcd: [512, 64, 300], stby: [128, 128, 0], isis: [256, 256, 0], sasi: [128, 128, 0], salt: [128, 128, 0], six: [768, 512, 0], xpdr: [256, 64, 1000], baro: [160, 64, 1000], apl: [256, 16, 0], hud: [448, 320, 0],
 };
 function paintPage(name, g, w, h, s, style) {
   if (name === "pfd" || name === "pfdw") return pfd(g, w, h, s, style);
@@ -182,6 +245,7 @@ function paintPage(name, g, w, h, s, style) {
   if (name === "xpdr") return xpdr(g, w, h, s, style);
   if (name === "baro") return baro(g, w, h, s, style);
   if (name === "six") return six(g, w, h, s);
+  if (name === "hud") return hud(g, w, h, s);
   if (name === "isis" || name === "sasi" || name === "salt") return standby(g, w, h, s, name);
   if (name === "stby") {
     // (the standby attitude: a small ball)
@@ -316,6 +380,7 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
   const { mesh, S } = build(spec, { tiles: A.tiles, levers: spec.pedestal?.kind === "turboprop" ? 2 : engines >= 4 ? 4 : spec.pedestal?.levers || 2 });
   // the pages: one canvas each, packed into one texture
   const k = small ? 0.75 : 1, need = [...new Set(S.displays.map((d) => d.page))];
+  if (S.hud) need.push("hud");
   const pages = {}, parts = [], TW = small ? 1024 : 2048;
   let px = 0, py = 0, rowH = 0;
   for (const name of need) {
@@ -354,9 +419,19 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
   }
   const dispCount = mesh.ix.length - dispFirst;
   const data = mesh.data();
+  // (the head-up display's symbols: one quad on the captain's combiner, a mesh of its own, drawn last as light added
+  // over the world and the deck)
+  let hudData = null;
+  if (S.hud && pages.hud) {
+    const d = S.hud, pg = pages.hud, hm = new Mesh(), hw = d.w / 2, hh = d.h / 2;
+    const [u0, v0, u1, v1] = [(pg.x + 1) / TW, 1 - (pg.y + pg.h - 1) / TH, (pg.x + pg.w - 1) / TW, 1 - (pg.y + 1) / TH];
+    hm.face([[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, b]) => at(d.F, d.x + a, d.y + b, d.z)), [0, 0, 0], { n: d.F.w, m: 12, uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] });
+    hudData = hm.data();
+  }
 
   /* GL objects */
-  const prog = program(gl, VS, FS);
+  const progFlat = program(gl, VS, fsOf(false)), progSun = phone ? null : program(gl, VS, fsOf(true));
+  let prog = progFlat;
   const vao = gl.createVertexArray(), vbo = gl.createBuffer(), ibo = gl.createBuffer();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data.v, gl.STATIC_DRAW);
@@ -372,6 +447,14 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, libo);
   gl.bindVertexArray(null);
   let leverCount = 0, leverKey = "";
+  const hvao = hudData ? gl.createVertexArray() : null, hvbo = hudData ? gl.createBuffer() : null, hibo = hudData ? gl.createBuffer() : null, hudCount = hudData ? hudData.ix.length : 0;
+  if (hudData) {
+    gl.bindVertexArray(hvao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, hvbo); gl.bufferData(gl.ARRAY_BUFFER, hudData.v, gl.STATIC_DRAW);
+    attrib(0, 3, 0); attrib(1, 3, 3); attrib(2, 4, 6); attrib(3, 2, 10); attrib(4, 1, 12);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, hudData.ix, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+  }
   const tex = (src, w, h, mip) => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -391,6 +474,13 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
   const buildMs = performance.now() - t0;
 
   const { vals, DETENTS, update } = deckValues(id, spec, engines);
+  // (a line of sight from the eye at an elevation meets the combiner's pane, which leans: its place up the pane)
+  function hudGeo(e) {
+    const d = S.hud, c = at(d.F, d.x, d.y, d.z), v = d.F.v, dx = c[0] - e[0], dz = c[2] - e[2];
+    const B = (deg) => { const cs = Math.cos(deg * R), sn = Math.sin(deg * R); return (cs * dz - sn * dx) / (v[0] * sn - v[2] * cs); };
+    return { y0: 0.5 - B(0) / d.h, ppd: (B(1) - B(-1)) / 2 / d.h, bx: (c[1] - e[1]) / d.w };
+  }
+  if (S.hud) vals.hudGeo = hudGeo([0, spec.eyeY, 0]);
   // the autopilot and EFIS panels' lights that follow the flight, from the modes the aircraft sends (the autopilot, the
   // approach, VNAV, LNAV, altitude hold); the autothrust taken as on whenever the autopilot flies in the air (it is not
   // in the data), the flight directors on, LS pressed on an approach the geometry finds
@@ -420,6 +510,7 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
     switch (name) {
       case "pfd": return pf;
       case "pfdw": return pf;
+      case "hud": return pf + "|" + Math.round(s.gs || 0) + "|" + (s.hudGeo ? [q(s.hudGeo.y0, 0.001), q(s.hudGeo.ppd, 0.0002), q(s.hudGeo.bx, 0.002)].join() : "");
       case "aux": return pfdAuxKey(s);
       case "nd": case "ndw": return ndk + "|" + (s.app ? [s.app.rwy, q(s.app.dist, 0.05)].join() : "") + "|" + Math.round(s.tas ?? -1);
       case "stby": return [q(s.pitch, 0.2), q(s.roll, 0.3)].join();
@@ -501,6 +592,7 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
         const Fb = frame(tip, [0, 0, 1], [1, 0, 0], [0, 1, 0]), big = id === "b777" || id === "b747";
         if (id === "b787") m.box(Fh, 0, 0, 0.008, 0.034, 0.016, 0.014, ivory, { r: 0.012, bevel: 0.006, occ: 0.85, m: 5 });
         else m.cyl(Fb, 0, 0, big ? -0.04 : -0.032, big ? 0.04 : 0.032, big ? 0.014 : 0.0115, big ? 0.014 : 0.0115, big ? col("#C8CCD0") : ivory, { occ: 0.85, m: 5, seg: 14, capC: big ? col("#B5BABF") : col("#C9C4B6") });
+        if (id !== "b787") for (const kx of [-0.62, 0.62]) { const hl = big ? 0.04 : 0.032, rr0 = (big ? 0.014 : 0.0115) * 1.07; m.cyl(Fb, 0, 0, kx * hl - 0.005, kx * hl + 0.005, rr0, rr0, big ? col("#9EA4AA") : col("#B9B4A6"), { occ: 0.85, m: 5, seg: 14, cap: false, knurl: 0.1 }); }
         m.cyl(frame(at(Fb, -0.012, 0, 0.0), [0, 1, 0], [0, 0, 1], [1, 0, 0]), 0, 0, 0, 0.005, 0.004, 0.004, dark, { occ: 0.9, seg: 8 });
         m.cyl(Fb, 0, 0, s * 0.032, s * 0.036, 0.006, 0.006, dark, { occ: 0.9, seg: 10 });
         // (the reverse lever riding on the front of the thrust lever: up when reverse is selected)
@@ -592,13 +684,13 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     cache.depth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, cache.depth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
     cache.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, cache.fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cache.tex, 0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, cache.depth);
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("cockpit cache incomplete");
   }
-  const stats = { buildMs, tris: data.ix.length / 3, draws: 3, ms: 0, frames: 0 };
+  const stats = { buildMs, tris: data.ix.length / 3, draws: hudCount ? 4 : 3, ms: 0, frames: 0 };
   // the windows as quads (the ring of posts as the deck builds it), sampled on a grid: is any of the outside in view?
   const Lp = spec.posts, mirP = (p) => [p[0], -p[1], p[2]];
   const ringP = [...Lp.slice(1).reverse(), Lp[0], ...Lp.slice(1).map(([b, t]) => [mirP(b), mirP(t)])];
@@ -607,6 +699,38 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
     const [b0, t0] = ringP[i], [b1, t1] = ringP[i + 1];
     for (let a = 0; a <= 4; a++) for (let c = 0; c <= 4; c++) winPts.push(lerp3(lerp3(b0, b1, a / 4), lerp3(t0, t1, a / 4), c / 4));
   }
+  // (the windows for the sun's way in: each pane's corners, its normal outward and its middle; packed for the shader
+  // by the sun's direction (sunWindows): only the panes that face the sun, none when it is down)
+  const winArr = new Float32Array(160), wins = []; let nWin = 0;
+  {
+    const ctr = [0.1, 0, -0.05];
+    for (let i = 0; i + 1 < ringP.length && wins.length < 8; i++) {
+      const [b0, t0] = ringP[i], [b1, t1] = ringP[i + 1], c = [b0, b1, t1, t0];
+      let nn = norm(cross(sub(b1, b0), sub(t0, b0)));
+      const mid = lerp3(lerp3(b0, b1, 0.5), lerp3(t0, t1, 0.5), 0.5);
+      if (dot(nn, sub(ctr, mid)) > 0) nn = mul(nn, -1);
+      wins.push({ c, nn, mid });
+    }
+  }
+  function sunWindows(Lt) {
+    nWin = 0;
+    if (phone || !(Lt.sunCol[0] > 0.002)) return;
+    const Sd = Lt.sunDir;
+    for (const { c, nn, mid } of wins) {
+      const dn = dot(nn, Sd);
+      if (dn < 0.03) continue;
+      winArr.set([nn[0] / dn, nn[1] / dn, nn[2] / dn, dot(nn, mid) / dn], nWin * 20);
+      for (let e = 0; e < 4; e++) {
+        const a = c[e], b = c[(e + 1) % 4];
+        let en = norm(cross(Sd, sub(b, a)));
+        if (dot(en, sub(mid, a)) < 0) en = mul(en, -1);
+        winArr.set([...en, -dot(en, a)], nWin * 20 + 4 + e * 4);
+      }
+      nWin++;
+    }
+  }
+  sunWindows(L);
+  const footX = Math.max(...Lp.slice(0, 2).map(([b]) => b[0])) + 0.02;
   function outside(ax, fovy, aspect) {
     const tv = Math.tan(fovy / 2) * 1.15, th = tv * aspect, eye = [0, spec.eyeY, 0];
     for (const p of winPts) {
@@ -632,11 +756,16 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
     sun(el, azRel) {
       if (sunWas && Math.abs(el - sunWas[0]) < 0.25 && Math.abs((((azRel - sunWas[1]) % 360) + 540) % 360 - 180) < 2) return;
       sunWas = [el, azRel];
-      const a = azRel * R, c = Math.cos(el * R); L = lighting(el, norm([c * Math.cos(a), -c * Math.sin(a), Math.max(-0.2, Math.sin(el * R))])); lightV++;
+      const a = azRel * R, c = Math.cos(el * R); L = lighting(el, norm([c * Math.cos(a), -c * Math.sin(a), Math.max(-0.2, Math.sin(el * R))])); sunWindows(L); lightV++;
     },
     // draw: ax the view's axes in the aircraft's frame (viewAxes), fovy in radians, aspect, the middle's offset
     draw(ax, fovy, aspect, off = [0, 0], now = performance.now(), eyeAt = null) {
       const t = performance.now();
+      // (the head-up display's scale from the eye where it is now: the head moves with the look, and the symbols must
+      // stay on what they mark outside: where the level line of sight meets the page (y0, a share of its height from
+      // the top), how much of the page a degree takes there (ppd) and where straight ahead falls across it (bx))
+      prog = nWin > 0 && progSun ? progSun : progFlat;
+      if (S.hud) vals.hudGeo = hudGeo(eyeAt || eyeOf(ax));
       paint(now, !lastPaint); lastPaint = now; levers();
       // (moving: the look or the zoom changed since the last frame beyond a hair)
       if (!sameAx(ax, lastAx) || !near(fovy, lastFov, 1e-4)) movedAt = t;
@@ -654,6 +783,8 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
       gl.uniform3fv(prog.u.u_sunCol, L.sunCol); gl.uniform3fv(prog.u.u_sunDir, L.sunDir);
       gl.uniform3fv(prog.u.u_amb, L.amb); gl.uniform3fv(prog.u.u_flood, L.flood); gl.uniform3fv(prog.u.u_spill, L.spill);
       gl.uniform3f(prog.u.u_hood, spec.glare.lip[0][1], spec.glare.lip[0][2] - spec.glare.h, spec.panel.half + 0.05);
+      gl.uniform4fv(prog.u.u_win, winArr); gl.uniform1i(prog.u.u_nw, nWin); gl.uniform1f(prog.u.u_night, L.night || 0);
+      gl.uniform4f(prog.u.u_room, spec.floor, spec.glare.lip[0][2], footX, phone ? 1 : 0);
       gl.uniform1f(prog.u.u_backlit, L.backlit); gl.uniform1f(prog.u.u_dispK, L.disp); gl.uniform1f(prog.u.u_expo, L.expo);
       if (globalThis.__ck3gaps) gl.uniform4f(prog.u.u_glass, 0, 1, 0, -1); else gl.uniform4f(prog.u.u_glass, 0, 0, 0, L.glass.refl);
       const nl = L.spill[2] > 0.06 ? Math.min(8, S.lights.length) : 0;
@@ -673,6 +804,7 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
         if (leverCount) { gl.bindVertexArray(lvao); gl.drawElements(gl.TRIANGLES, leverCount, gl.UNSIGNED_INT, 0); gl.bindVertexArray(vao); }
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
         gl.drawElements(gl.TRIANGLES, data.glass, gl.UNSIGNED_INT, data.opaque * 4);
+        if (hudCount) { gl.bindVertexArray(hvao); gl.drawElements(gl.TRIANGLES, hudCount, gl.UNSIGNED_INT, 0); }
         gl.depthMask(true); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
       };
       // (straight while the look moves (a drag, a pinch: one pass, not a pass into the cache and a copy), for a look given
@@ -710,6 +842,8 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, cache.tex); gl.uniform1i(blit.u.u_tex, 3);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(bvao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // (the head-up display's light over all of it: the same matrices, the pages' texture still on its unit)
+      if (hudCount) { gl.useProgram(prog.p); gl.bindVertexArray(hvao); gl.drawElements(gl.TRIANGLES, hudCount, gl.UNSIGNED_INT, 0); }
       gl.depthMask(true); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
       } catch (e) {
         // (the cache failed here: back to the map's target, and from now on the deck drawn straight each frame)
@@ -722,10 +856,10 @@ export function createCockpit(gl, { model = "a320", fam = "a320", engines = 2, s
       stats.ms += performance.now() - t; stats.frames++;
     },
     dispose() {
-      for (const b of [vbo, ibo, lvbo, libo]) gl.deleteBuffer(b);
-      gl.deleteVertexArray(vao); gl.deleteVertexArray(lvao);
+      for (const b of [vbo, ibo, lvbo, libo, hvbo, hibo]) if (b) gl.deleteBuffer(b);
+      gl.deleteVertexArray(vao); gl.deleteVertexArray(lvao); if (hvao) gl.deleteVertexArray(hvao);
       for (const t of [tAtlas, tGlow, tDisp]) gl.deleteTexture(t);
-      gl.deleteProgram(prog.p); gl.deleteProgram(blit.p); gl.deleteBuffer(bvbo); gl.deleteVertexArray(bvao);
+      gl.deleteProgram(progFlat.p); if (progSun) gl.deleteProgram(progSun.p); gl.deleteProgram(blit.p); gl.deleteBuffer(bvbo); gl.deleteVertexArray(bvao);
       if (cache.fb) { gl.deleteFramebuffer(cache.fb); gl.deleteTexture(cache.tex); gl.deleteRenderbuffer(cache.depth); }
     },
   };

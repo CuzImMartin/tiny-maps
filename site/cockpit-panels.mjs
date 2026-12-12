@@ -70,6 +70,8 @@ export const AP = {
     heads: [[0.11, "SPD  MACH"], [0.33, "HDG  TRK   LAT"], [0.6, "ALT        LVL/CH"], [0.84, "V/S   FPA"]],
     buttons: [[0.21, 0.66, "SPD\nMACH"], [0.43, 0.38, "AP1", 1], [0.5, 0.38, "AP2"], [0.465, 0.66, "A/THR", 1], [0.43, 0.88, "LOC"], [0.715, 0.66, "EXPED"],
       [0.715, 0.38, "HDG V/S\nTRK FPA"], [0.955, 0.66, "APPR"], [0.955, 0.38, "METRIC\nALT"]],
+    // (the altitude knob's outer ring: steps of 100 or 1000 ft)
+    ring: [0.6, ["100", "1000"]],
   },
   // the 737's MCP: course, speed, heading, altitude, vertical speed, course; the modes' buttons between them, the
   // autopilot's engage buttons right
@@ -79,6 +81,11 @@ export const AP = {
     buttons: [[0.115, 0.5, "N1"], [0.115, 0.84, "SPEED"], [0.29, 0.5, "VNAV", 1], [0.29, 0.84, "LVL CHG"], [0.51, 0.5, "LNAV", 1], [0.51, 0.84, "VOR LOC"],
       [0.345, 0.5, "C/O"], [0.42, 0.92, "HDG SEL"], [0.565, 0.84, "APP"], [0.62, 0.92, "ALT HLD"], [0.77, 0.92, "V/S"],
       [0.85, 0.5, "CMD A", 1], [0.895, 0.5, "CMD B"], [0.85, 0.84, "CWS A"], [0.895, 0.84, "CWS B"]],
+    // (the toggles [u, v, legend, the legend's place under (1) or over (-1) it]: the autothrottle's arm switch, each
+    // pilot's flight director; the autopilots' disengage bar [u, v, width, height]; the bank angle limit's ring round
+    // the heading knob)
+    toggles: [[0.122, 0.2, "A/T ARM", 1], [0.345, 0.88, "F/D", -1], [0.695, 0.22, "F/D", 1]], bar: [0.8725, 0.21, 0.085, 0.13],
+    ring: [0.42, ["10", "30"]],
   },
 };
 // the EFIS panels: Airbus (the pressure window and knob, the ND's mode and range, the filters), Boeing (minimums,
@@ -112,6 +119,22 @@ export const PANELS = {
     if (L.wheel) { g.fillStyle = "#101214"; rr(g, L.wheel * w - w * 0.018, L.ky * h - h * 0.2, w * 0.036, h * 0.4, 4); g.fill(); for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? "#3A3F45" : "#22262A"; g.fillRect(L.wheel * w - w * 0.014, L.ky * h - h * 0.18 + i * h * 0.052, w * 0.028, h * 0.04); } }
     const bw = styleOf(th) === "airbus" ? w * 0.05 : w * 0.042, bh = h * 0.2;
     for (const [u, v, t, on] of L.buttons) button(g, q, u * w, v * h, bw, bh, th, t, !!on, styleOf(th));
+    // (the toggles' bosses and legends, the disengage bar's recess, the outer ring's marks)
+    for (const [u, v, t, k] of L.toggles || []) {
+      g.fillStyle = "rgba(0,0,0,0.55)"; g.beginPath(); g.arc(u * w, v * h, h * 0.075, 0, Math.PI * 2); g.fill();
+      say(g, q, t, u * w, (v + k * 0.17) * h, h * 0.085, th);
+    }
+    if (L.bar) {
+      const [u, v, fw, fh] = L.bar;
+      g.fillStyle = "#0B0C0E"; rr(g, (u - fw / 2) * w - 2, (v - fh / 2) * h - 2, fw * w + 4, fh * h + 4, 3); g.fill();
+      say(g, q, "DISENGAGE", u * w, (v + fh / 2 + 0.075) * h, h * 0.08, th);
+    }
+    if (L.ring) {
+      const [u, ts] = L.ring, rad = h * 0.3;
+      g.strokeStyle = th.legend; g.lineWidth = 1.2;
+      for (let i = 0; i <= 4; i++) { const a = (-150 + i * 15) * R; for (const sgn of [1, -1]) { g.beginPath(); g.moveTo(u * w + sgn * Math.sin(-a) * rad, L.ky * h - Math.cos(a) * rad); g.lineTo(u * w + sgn * Math.sin(-a) * rad * 1.12, L.ky * h - Math.cos(a) * rad * 1.12); g.stroke(); } }
+      say(g, q, ts[0], u * w - rad * 1.45, L.ky * h + rad * 0.55, h * 0.075, th); say(g, q, ts[1], u * w + rad * 1.5, L.ky * h + rad * 0.55, h * 0.075, th);
+    }
   },
   efisReal(g, q, w, h, th, r, s) {
     const E = EFIS[styleOf(th)];

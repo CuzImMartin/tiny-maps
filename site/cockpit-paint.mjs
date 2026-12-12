@@ -142,6 +142,29 @@ function keypad(g, q, x, y, w, h, th, s, rows = 6, cols = 6, key = "#3B4047") {
   }
 }
 
+// a legend in words, on the face and (backlit) in the glow; lines parted by a line feed
+function label(g, q, text, x, y, size, th) {
+  for (const [c, colr] of [[g, th.legend], ...(q ? [[q, th.glowLegend]] : [])]) {
+    c.font = `700 ${size}px ${FONT}`; c.fillStyle = colr; c.textAlign = "center"; c.textBaseline = "middle";
+    const lines = String(text).split("\n");
+    lines.forEach((t, i) => c.fillText(t, x, y + (i - (lines.length - 1) / 2) * size * 1.05));
+  }
+}
+// the paint's fine grain: light and dark specks, as matte lacquer and anodized metal show close up
+function grain(g, w, h, r, n = 400) {
+  for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${r() < 0.5 ? "255,255,255" : "0,0,0"},${0.02 + r() * 0.025})`; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1); }
+}
+// a unit's four quarter-turn fasteners: a sunk ring, the slotted head in it
+function dzus(g, x, y, w, h, s) {
+  const rad = Math.max(1.6, 3.2 * s), o = rad * 2.2;
+  for (const [cx, cy] of [[x + o, y + o], [x + w - o, y + o], [x + o, y + h - o], [x + w - o, y + h - o]]) {
+    g.fillStyle = "rgba(0,0,0,0.6)"; g.beginPath(); g.arc(cx, cy, rad * 1.25, 0, Math.PI * 2); g.fill();
+    const m = g.createRadialGradient(cx - rad * 0.3, cy - rad * 0.3, 0, cx, cy, rad); m.addColorStop(0, "#B9BEC3"); m.addColorStop(1, "#5E646B");
+    g.fillStyle = m; g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(0,0,0,0.7)"; g.lineWidth = Math.max(0.8, rad * 0.3); g.beginPath(); g.moveTo(cx - rad * 0.7, cy + rad * 0.2); g.lineTo(cx + rad * 0.7, cy - rad * 0.2); g.stroke();
+  }
+}
+
 const PAINT = {
   // a plain face with a little grain: what is between the parts
   fill(g, q, w, h, th, r) {
@@ -198,6 +221,119 @@ const PAINT = {
     keypad(g, q, w * 0.05, h * 0.06, w * 0.9, h * 0.22, th, s, 2, 6, "#4A4F56");
     keypad(g, q, w * 0.05, h * 0.32, w * 0.5, h * 0.62, th, s, 4, 3, "#4A4F56");
     keypad(g, q, w * 0.58, h * 0.32, w * 0.37, h * 0.62, th, s, 5, 4, "#4A4F56");
+  },
+  // one flight computer's face (the unit stands proud of the pedestal's slope, the screen a display of its own over
+  // the dark window at its top): the line select keys a side of the screen, two rows of function keys, the numbers'
+  // pad left and the letters' right, the brightness key, the annunciators' bars a side
+  mcduReal(g, q, w, h, th, r, s) {
+    g.fillStyle = shade(th.panel, -0.22); g.fillRect(0, 0, w, h);
+    grain(g, w, h, r, 260);
+    g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
+    dzus(g, 0, 0, w, h, s * 2);
+    g.fillStyle = "#06080A"; rr(g, w * 0.17, h * 0.03, w * 0.66, h * 0.345, 5); g.fill();
+    for (let i = 0; i < 6; i++) for (const x of [0.035, 0.865]) keypad(g, q, w * x, h * (0.075 + i * 0.046), w * 0.1, h * 0.034, th, s, 1, 1, "#565C64");
+    keypad(g, q, w * 0.05, h * 0.4, w * 0.9, h * 0.115, th, s, 2, 6, "#4A4F56");
+    keypad(g, q, w * 0.05, h * 0.535, w * 0.3, h * 0.43, th, s, 4, 3, "#4A4F56");
+    keypad(g, q, w * 0.38, h * 0.535, w * 0.57, h * 0.43, th, s, 6, 5, "#4A4F56");
+    for (const [x, c] of [[0.02, "#FFAE00"], [0.955, "#E8ECEF"]]) for (let i = 0; i < 3; i++) { g.fillStyle = shade(c, -0.7); g.fillRect(w * x, h * (0.42 + i * 0.03), w * 0.025, h * 0.016); }
+  },
+  // the aft pedestal as the units lie on it, the texture's top forward: under and round the levers' quadrant the
+  // speed brake's and the flaps' scales; aft of it the two radio panels (active and standby frequency, the transfer
+  // key, the radios' keys, the tuning knob), the two audio panels (two rows of volume knobs), the panel lights, the
+  // transponder (its code a display of its own) with its mode and altitude knobs, the rudder trim with its indicator
+  // and knob, the doors' panel, the parking brake, the gravity gear extension; the knobs themselves stand on it in 3D
+  // (site/cockpit-decks.mjs places them by these numbers)
+  pedReal(g, q, w, h, th, r, s) {
+    g.fillStyle = th.panel; g.fillRect(0, 0, w, h);
+    grain(g, w, h, r, 700);
+    const unit = (fx, fy, fw, fh, title) => {
+      const x = fx * w, y = fy * h, uw = fw * w, uh = fh * h;
+      g.fillStyle = shade(th.panel, -0.12); g.fillRect(x, y, uw, uh);
+      g.strokeStyle = "rgba(0,0,0,0.65)"; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, uw - 2, uh - 2);
+      g.strokeStyle = "rgba(255,255,255,0.09)"; g.lineWidth = 1; g.strokeRect(x + 3, y + 3, uw - 6, uh - 6);
+      dzus(g, x, y, uw, uh, s);
+      if (title) label(g, q, title, x + uw / 2, y + 8 * s, 7.5 * s, th);
+      return [x, y, uw, uh];
+    };
+    const win = (x, y, ww, wh, digits) => {
+      g.fillStyle = "#050607"; rr(g, x - ww / 2 - 2, y - wh / 2 - 2, ww + 4, wh + 4, 3); g.fill();
+      g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 1; g.stroke();
+      if (digits) for (const c of [g, q]) { c.font = `700 ${wh * 0.78}px ${FONT}`; c.fillStyle = c === g ? th.digits || "#FFB000" : "rgba(255,176,64,0.85)"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(digits, x, y + wh * 0.05); }
+    };
+    const ring = (x, y, rad, t) => {
+      g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.arc(x, y, rad * 1.25, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = th.legend; g.lineWidth = Math.max(1, s);
+      for (let i = 0; i < 7; i++) { const a = (-120 + i * 40) * R; g.beginPath(); g.moveTo(x + Math.sin(a) * rad * 1.35, y - Math.cos(a) * rad * 1.35); g.lineTo(x + Math.sin(a) * rad * 1.6, y - Math.cos(a) * rad * 1.6); g.stroke(); }
+      if (t) label(g, q, t, x, y + rad * 2.3, 6 * s, th);
+    };
+    const key = (x, y, kw, kh, t, on) => {
+      g.fillStyle = "rgba(0,0,0,0.6)"; rr(g, x - kw / 2 - 1.5, y - kh / 2 - 1.5, kw + 3, kh + 3, 2.5); g.fill();
+      const m = g.createLinearGradient(0, y - kh / 2, 0, y + kh / 2); m.addColorStop(0, "#474D55"); m.addColorStop(1, "#262A2F");
+      g.fillStyle = m; rr(g, x - kw / 2, y - kh / 2, kw, kh, 2); g.fill();
+      label(g, q, t, x, y - kh * 0.08, Math.min(kh * 0.46, (kw / Math.max(3, t.length)) * 1.5), th);
+      g.fillStyle = on ? "#3BE36B" : "rgba(255,255,255,0.08)"; g.fillRect(x - kw * 0.3, y + kh * 0.3, kw * 0.6, kh * 0.1);
+      if (on) { q.fillStyle = "#38E067"; q.fillRect(x - kw * 0.3, y + kh * 0.28, kw * 0.6, kh * 0.14); }
+    };
+    // (round the quadrant: the speed brake's scale left, the flaps' right)
+    for (const [fx, ts] of [[0.035, ["RET", "ARM", "1/2", "FULL"]], [0.965, th.style === "airbus" ? ["0", "1", "2", "3", "FULL"] : ["UP", "1", "5", "15", "25", "30"]]]) {
+      label(g, q, fx < 0.5 ? "SPEED\nBRAKE" : "FLAPS", fx * w, h * 0.045, 7 * s, th);
+      ts.forEach((t, i) => { const y = h * (0.1 + (0.3 * i) / (ts.length - 1)); label(g, q, t, fx * w, y, 6.5 * s, th); g.fillStyle = th.legend; g.fillRect(fx < 0.5 ? fx * w + 14 * s : fx * w - 20 * s, y - s * 0.6, 6 * s, 1.2 * s); });
+    }
+    for (const [fx, n] of [[0.04, 1], [0.54, 2]]) {
+      let [x, y, uw, uh] = unit(fx, 0.475, 0.42, 0.145, "RADIO " + n);
+      label(g, q, "ACTIVE", x + uw * 0.2, y + uh * 0.25, 5.5 * s, th); label(g, q, "STBY/CRS", x + uw * 0.62, y + uh * 0.25, 5.5 * s, th);
+      win(x + uw * 0.2, y + uh * 0.45, uw * 0.3, uh * 0.24, n === 1 ? "118.700" : "121.500"); win(x + uw * 0.62, y + uh * 0.45, uw * 0.3, uh * 0.24, n === 1 ? "132.975" : "126.025");
+      key(x + uw * 0.41, y + uh * 0.45, uw * 0.07, uh * 0.2, "<>", false);
+      ["VHF1", "VHF2", "VHF3", "HF1", "SEL", "NAV"].forEach((t, k) => key(x + uw * (0.09 + k * 0.115), y + uh * 0.8, uw * 0.095, uh * 0.2, t, k === n - 1));
+      ring(x + uw * 0.86, y + uh * 0.69, uh * 0.16);
+      [x, y, uw, uh] = unit(fx, 0.625, 0.42, 0.145, "AUDIO " + n);
+      [["VHF1", "VHF2", "VHF3", "HF1", "INT"], ["CAB", "PA", "VOR", "MKR", "ILS"]].forEach((row, i) => row.forEach((t, j) => {
+        const cx = x + uw * (0.14 + j * 0.18), cy = y + uh * (0.36 + i * 0.36);
+        g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.arc(cx, cy, uh * 0.085, 0, Math.PI * 2); g.fill();
+        if (i) { g.fillStyle = "#C9CDD1"; g.beginPath(); g.arc(cx, cy, uh * 0.06, 0, Math.PI * 2); g.fill(); g.fillStyle = "#5B6168"; g.beginPath(); g.arc(cx, cy, uh * 0.035, 0, Math.PI * 2); g.fill(); }
+        label(g, q, t, cx, cy - uh * 0.15, 5 * s, th);
+      }));
+    }
+    let [x, y, uw, uh] = unit(0.04, 0.775, 0.27, 0.125, "INTEG LT");
+    ring(x + uw * 0.28, y + uh * 0.62, uh * 0.13, "MAIN PNL"); ring(x + uw * 0.72, y + uh * 0.62, uh * 0.13, "PED");
+    [x, y, uw, uh] = unit(0.33, 0.775, 0.34, 0.125, null);
+    label(g, q, "ATC", x + uw * 0.1, y + uh * 0.16, 7 * s, th); label(g, q, "TCAS", x + uw * 0.9, y + uh * 0.16, 7 * s, th);
+    ring(x + uw * 0.14, y + uh * 0.66, uh * 0.14, "STBY ON"); ring(x + uw * 0.86, y + uh * 0.66, uh * 0.14, "TA  TA/RA");
+    key(x + uw * 0.5, y + uh * 0.72, uw * 0.16, uh * 0.22, "IDENT", false);
+    [x, y, uw, uh] = unit(0.69, 0.775, 0.27, 0.125, "RUD TRIM");
+    win(x + uw * 0.3, y + uh * 0.52, uw * 0.36, uh * 0.3, "L 0.0"); key(x + uw * 0.3, y + uh * 0.84, uw * 0.3, uh * 0.16, "RESET", false);
+    ring(x + uw * 0.74, y + uh * 0.6, uh * 0.2); label(g, q, "NOSE L", x + uw * 0.56, y + uh * 0.3, 5 * s, th); label(g, q, "NOSE R", x + uw * 0.9, y + uh * 0.3, 5 * s, th);
+    [x, y, uw, uh] = unit(0.04, 0.91, 0.27, 0.08, "COCKPIT DOOR");
+    for (let i = 0; i < 3; i++) annun(g, q, x + uw * (0.14 + i * 0.27), y + uh * 0.46, uw * 0.2, uh * 0.34, i ? "#FFAE00" : "#3BE36B", false);
+    [x, y, uw, uh] = unit(0.33, 0.91, 0.34, 0.08, null);
+    label(g, q, "PARK BRK", x + uw * 0.2, y + uh * 0.5, 6.5 * s, th); label(g, q, "OFF      ON", x + uw * 0.78, y + uh * 0.5, 6 * s, th);
+    [x, y, uw, uh] = unit(0.69, 0.91, 0.27, 0.08, "GRVTY GEAR EXTN");
+    g.fillStyle = "#8E1B1B"; rr(g, x + uw * 0.36, y + uh * 0.36, uw * 0.28, uh * 0.5, 3); g.fill();
+  },
+  // a circuit breaker panel: rows of breakers (a black collar, the white band of its button, its rating), each row
+  // under its bus's name, the panel's reference letters down the side
+  breakers(g, q, w, h, th, r, s) {
+    g.fillStyle = "#23272B"; g.fillRect(0, 0, w, h);
+    grain(g, w, h, r, 500);
+    g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
+    const rows = 9, cols = 11, cw = (w * 0.9) / cols, ch = (h * 0.94) / rows, th2 = { legend: "#C9CED3", glowLegend: "#6E675A" };
+    const BUS = ["AC BUS 1", "AC BUS 2", "AC ESS", "DC BUS 1", "DC BUS 2", "DC ESS", "HOT BUS", "BAT BUS", "GND SVCE"];
+    for (let i = 0; i < rows; i++) {
+      const y0 = h * 0.03 + i * ch;
+      label(g, q, String.fromCharCode(65 + i), w * 0.035, y0 + ch * 0.6, ch * 0.3, th2);
+      label(g, q, BUS[i], w * 0.07 + cw * 1.2, y0 + ch * 0.13, ch * 0.16, th2);
+      g.strokeStyle = "rgba(255,255,255,0.14)"; g.lineWidth = 1; g.beginPath(); g.moveTo(w * 0.07, y0 + ch * 0.24); g.lineTo(w * 0.97, y0 + ch * 0.24); g.stroke();
+      for (let j = 0; j < cols; j++) {
+        if (r() < 0.08) continue;
+        const cx = w * 0.07 + (j + 0.5) * cw, cy = y0 + ch * 0.62, rad = Math.min(cw, ch) * 0.27, out = r() < 0.03;
+        g.fillStyle = "rgba(0,0,0,0.55)"; g.beginPath(); g.arc(cx + rad * 0.15, cy + rad * 0.2, rad * 1.1, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#0C0D0F"; g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = out ? "#F2F2EE" : "#8D949B"; g.lineWidth = rad * (out ? 0.34 : 0.16); g.beginPath(); g.arc(cx, cy, rad * 0.62, 0, Math.PI * 2); g.stroke();
+        const m = g.createRadialGradient(cx - rad * 0.2, cy - rad * 0.2, 0, cx, cy, rad * 0.5); m.addColorStop(0, "#4A4F55"); m.addColorStop(1, "#15171A");
+        g.fillStyle = m; g.beginPath(); g.arc(cx, cy, rad * 0.46, 0, Math.PI * 2); g.fill();
+        label(g, null, String([1, 3, 5, 7.5, 10, 15, 25][Math.floor(r() * 7)]), cx, cy, rad * 0.5, th2);
+      }
+    }
   },
   // the aft pedestal: radio and transponder panels, light knobs, small windows
   pedestal(g, q, w, h, th, r, s) {
@@ -1045,6 +1181,55 @@ export function xpdr(g, w, h, s) {
   g.fillStyle = "#050505"; g.fillRect(0, 0, w, h);
   txt(g, "ATC", w * 0.12, h * 0.55, h * 0.36, "#8E9AA6");
   txt(g, s.squawk || "----", w * 0.6, h * 0.55, h * 0.7, "#FF9A1F");
+}
+
+/* ---------- the head-up display's symbols, green light on black (added over the world by site/cockpit3d.mjs): drawn
+   to the scale of what lies behind the combiner as the captain sees it (s.hudGeo: where the level line of sight falls
+   on the page, how much of the page a degree takes, where straight ahead falls across it), so the horizon line lies on the real horizon and the flight path symbol on where the
+   aircraft is going: the horizon with its heading marks, the pitch ladder (dashed below), the aircraft's reference,
+   the flight path symbol (from the climb and the ground speed, moved aside by the drift), the bank scale, the speed
+   and the altitude in their boxes, ground speed, climb and the radio altitude ---------- */
+export function hud(g, w, h, s) {
+  const G = "#7CFF98", geo = s.hudGeo || { y0: 0.55, ppd: 0.035 }, ppd = h * geo.ppd, Y0 = h * geo.y0;
+  let cx = w / 2 + (geo.bx || 0) * w;
+  g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = G; g.fillStyle = G; g.lineWidth = Math.max(1.6, h / 170); g.lineCap = "round"; g.lineJoin = "round";
+  const pitch = s.pitch || 0, roll = s.roll || 0, A = airData(s), hdg = s.hdg ?? 0, py = (d) => (pitch - d) * ppd, fs = h * 0.052;
+  g.save(); g.beginPath(); g.rect(w * 0.02, h * 0.02, w * 0.96, h * 0.96); g.clip();
+  g.translate(cx, Y0); g.rotate(-roll * R);
+  g.beginPath(); g.moveTo(-w, py(0)); g.lineTo(-w * 0.06, py(0)); g.moveTo(w * 0.06, py(0)); g.lineTo(w, py(0)); g.stroke();
+  for (let d = -20; d <= 25; d += 5) {
+    if (!d) continue;
+    const yy = py(d), x0 = w * 0.085, x1 = w * 0.2, k = Math.sign(d) * h * 0.022;
+    g.setLineDash(d < 0 ? [w * 0.022, w * 0.016] : []);
+    g.beginPath(); g.moveTo(-x1, yy); g.lineTo(-x0, yy); g.moveTo(x0, yy); g.lineTo(x1, yy); g.stroke();
+    g.setLineDash([]);
+    g.beginPath(); g.moveTo(-x1, yy); g.lineTo(-x1, yy + k); g.moveTo(x1, yy); g.lineTo(x1, yy + k); g.stroke();
+    txt(g, String(Math.abs(d)), -x1 - w * 0.035, yy, fs * 0.8, G); txt(g, String(Math.abs(d)), x1 + w * 0.035, yy, fs * 0.8, G);
+  }
+  for (let t = Math.ceil((hdg - 24) / 10) * 10; t <= hdg + 24; t += 10) {
+    const x = (t - hdg) * ppd; g.beginPath(); g.moveTo(x, py(0)); g.lineTo(x, py(0) - h * 0.022); g.stroke();
+    if (Math.abs(x) > w * 0.08) txt(g, String(Math.round((((t % 360) + 360) % 360) / 10)).padStart(2, "0"), x, py(0) - h * 0.055, fs * 0.75, G);
+  }
+  // (the flight path symbol: a circle with its wings and fin)
+  const fpa = (s.gs || 0) > 40 ? Math.atan2((s.vs || 0) / 101.27, s.gs) / R : pitch, drift = (s.gs || 0) > 40 ? clamp((((s.trk ?? hdg) - hdg + 540) % 360) - 180, -9, 9) : 0;
+  const fx = drift * ppd, fy = py(fpa), fr = h * 0.022;
+  g.beginPath(); g.arc(fx, fy, fr, 0, Math.PI * 2); g.moveTo(fx - fr, fy); g.lineTo(fx - fr * 3, fy); g.moveTo(fx + fr, fy); g.lineTo(fx + fr * 3, fy); g.moveTo(fx, fy - fr); g.lineTo(fx, fy - fr * 2); g.stroke();
+  g.restore();
+  // (the aircraft's reference at the boresight; the bank scale over it with its pointer)
+  g.beginPath(); g.moveTo(cx - w * 0.055, Y0); g.lineTo(cx - w * 0.022, Y0); g.lineTo(cx, Y0 + h * 0.022); g.lineTo(cx + w * 0.022, Y0); g.lineTo(cx + w * 0.055, Y0); g.stroke();
+  const br = h * 0.4, by = h * 0.47;
+  for (const a of [-30, -20, -10, 0, 10, 20, 30]) { const sa = Math.sin(a * R), ca = Math.cos(a * R), l = a % 30 ? 0.035 : 0.06; g.beginPath(); g.moveTo(cx + sa * br, by - ca * br); g.lineTo(cx + sa * br * (1 + l), by - ca * br * (1 + l)); g.stroke(); }
+  { const a = clamp(-roll, -35, 35) * R, sa = Math.sin(a), ca = Math.cos(a), t = h * 0.03; g.beginPath(); g.moveTo(cx + sa * br, by - ca * br); g.lineTo(cx + sa * (br - t) - ca * t * 0.6, by - ca * (br - t) - sa * t * 0.6); g.lineTo(cx + sa * (br - t) + ca * t * 0.6, by - ca * (br - t) + sa * t * 0.6); g.closePath(); g.stroke(); }
+  // (speed left, altitude right, in their boxes; under them the ground speed and the climb; the radio altitude low)
+  const box = (x, t) => { g.strokeRect(x - w * 0.09, h * 0.3 - fs * 0.75, w * 0.18, fs * 1.5); txt(g, t, x, h * 0.3 + fs * 0.05, fs * 1.1, G); };
+  cx = w / 2;
+  box(w * 0.13, String(Math.round(A.ias))); box(w * 0.87, String(Math.round((s.alt || 0) / 10) * 10));
+  txt(g, "GS " + Math.round(s.gs || 0), w * 0.13, h * 0.3 + fs * 1.6, fs * 0.8, G);
+  if (A.mach >= 0.4) txt(g, "M " + A.mach.toFixed(3).slice(1), w * 0.13, h * 0.3 + fs * 2.5, fs * 0.8, G);
+  txt(g, ((s.vs || 0) >= 0 ? "+" : "-") + Math.abs(Math.round((s.vs || 0) / 50) * 50), w * 0.87, h * 0.3 + fs * 1.6, fs * 0.8, G);
+  if (s.ra != null && s.ra < 2500 && !s.ground) txt(g, String(Math.round(s.ra / 10) * 10), cx, h * 0.9, fs, G);
+  txt(g, String(Math.round(hdg) % 360).padStart(3, "0"), cx, h * 0.045 + fs * 0.4, fs * 0.9, G);
 }
 
 /* ---------- the standby instruments, live as the main ones: the integrated standby display (Airbus ISIS, Boeing ISFD:
