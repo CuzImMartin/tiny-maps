@@ -2267,8 +2267,26 @@ body:is(.look-pergament, .look-aufbau, .look-kartentisch) .settings .switch:chec
 body:is(.look-pergament, .look-aufbau, .look-kartentisch) .air-switch:checked {
   background-color: var(--route);
 }
-body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.legend-title, .card h2, .card-title, .ride-every b, .settings-head h2, .foot a, .foot button, .neu-pill, .stop.is-next .stop-name, .stop.is-next .stop-time, .stop.is-exit .stop-name, .stop.is-exit .stop-time, .air-sq, .ex-name, .trip-ask button + button) {
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.legend-title, .card:not(.is-livery) h2, .card:not(.is-livery) .card-title, .ride-every b, .settings-head h2, .foot a, .foot button:not(#creditToggle), .neu-pill, .stop.is-next .stop-name, .stop.is-next .stop-time, .stop.is-exit .stop-name, .stop.is-exit .stop-time, .air-sq, .ex-name, .trip-ask button + button) {
   color: var(--fg);
+}
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .foot #creditToggle {
+  color: var(--fg);
+}
+body:is(.look-pergament, .look-aufbau, .look-kartentisch).sources-open .foot #creditToggle {
+  background: var(--hot); color: #FFFFFF;
+}
+/* Keep airline/livery headers strictly in their computed high-contrast livery ink on light styles */
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .card.is-livery .card-head,
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .card.is-livery .card-title,
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .card.is-livery .card-title h2,
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .card.is-livery .card-title p,
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .card.is-livery .card-head button,
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .card.is-livery .card-head button:hover {
+  color: var(--livery-ink);
+}
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .card.is-livery .card-head :is(.card-share, .card-fav) {
+  background-color: color-mix(in srgb, var(--livery-ink) 16%, transparent);
 }
 body:is(.look-pergament, .look-aufbau, .look-kartentisch) .nav-turn {
   color: #FFFFFF;
@@ -2300,24 +2318,36 @@ body:is(.look-pergament, .look-aufbau, .look-kartentisch) #nearBtn[aria-expanded
 body:is(.look-pergament, .look-aufbau, .look-kartentisch) .legend button.on {
   background: color-mix(in srgb, var(--route) 14%, transparent); color: var(--fg);
 }
-body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.card-status[data-open="true"], .air-st.is-soon, .off-ico.off-on, .off-ask-list svg, .near-sub .is-open, .near-sub .is-free, .near-min.is-live, .is-free, .report.is-done h2, .vs-list svg) {
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.card-status[data-open="true"], .air-st.is-soon, .air-usual-text .is-ok, .day-leg.is-live .day-st, .stops .stop .stop-time.is-early, .bike-stat.has b, .dep-min.is-live, .chip.is-ok, .off-ico.off-on, .off-ask-list svg, .near-sub .is-open, .near-sub .is-free, .near-min.is-live, .is-free, .report.is-done h2, .vs-list svg) {
   color: #157347;
 }
-body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.card-status[data-open="false"], .dep-late, .stops .stop .stop-time.is-late, .chip.is-late, .air-time.is-moved b.is-off, .air-st.is-off, .air-fresh.is-none, .off-m.off-err, .off-ask-warn svg, .live-note[data-kind="lift"] .live-head, .near-sub .is-closed, .near-sub .is-out, .is-out, .ex-delete, .report-msg b, .vs-mic.is-off, .vs-panel.is-error .vs-title, .vs-signal) {
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.chip.is-ok, .day-leg.is-live) {
+  background-color: rgb(21 115 71 / .13);
+}
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .day-leg.is-sel {
+  background-color: color-mix(in srgb, var(--route) 14%, transparent);
+}
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.card-status[data-open="false"], .dep-late, .stops .stop .stop-time.is-late, .chip.is-late, .trip-works.is-alert, .air-time.is-moved b.is-off, .air-st.is-off, .air-fresh.is-none, .off-m.off-err, .off-ask-warn svg, .live-note[data-kind="lift"] .live-head, .near-sub .is-closed, .near-sub .is-out, .is-out, .ex-delete, .report-msg b, .vs-mic.is-off, .vs-panel.is-error .vs-title, .vs-signal) {
   color: #B91C1C;
 }
 body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.card-status[data-open="soon"], .live-head, .live-notes > summary, .trip-works, .air-time.is-moved b, .air-st.is-moved, .air-state b.is-late, .air-fresh.is-old, .air-usual-text .is-late, .nav-bottom > .nav-gps, .near-sub .is-soon, .near-sub .is-busy, .is-busy, .report-msg.is-hint) {
   color: #9A5500;
 }
-body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.card-link, .report-msg a, .report-edit) {
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.card-link, .gi-step-t a, .report-msg a, .report-edit) {
   color: #1D5FA8;
 }
 body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.notice-link, .opt-more, .credit a, .update-pill b, .limit-icon, .limit-body a, .key-cap.is-waiting, .neu-pill svg, .charge-go, .at-links a, .at-credit a) {
   color: var(--route);
 }
-body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.end, .suggest .s-chip, .trip-ask button + button, .when-modes, .when input, .opt, .trip-fold, .trip-modes, .trip-access, .nav-share, .nav-voice, .nav-more, .nav-charge, .nav-take-how span, .nav-take.is-replace .nav-take-close, .land-pick input, .land-acts button, .card-head .card-share, .card-head .card-fav, .end-btn.trip-share, .save-btn, .bike-stat, .chip, .share-url, .take-roles, .take-way, .take-gauge, .gi-step, .gi-run, .gi-run-acts button, .gi-row, .gi-tag, .notice-no, .legal-ask-no, .air-val, .air-usual, .air-usual-note, .air-today-day, .s-day, .day-detail, .air-route-row, .air-sq, .off-ask-ico, .off-ask-note, .off-meter, .off-bar, .take-bar, .stop.is-exit) {
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.end, .suggest .s-chip, .trip-ask button + button, .when-modes, .when input, .opt, .trip-fold, .trip-modes, .trip-access, .nav-share, .nav-voice, .nav-more, .nav-charge, .nav-take-how span, .nav-take.is-replace .nav-take-close, .land-pick input, .land-acts button, .card:not(.is-livery) .card-head .card-share, .card:not(.is-livery) .card-head .card-fav, .end-btn.trip-share, .save-btn, .bike-stat, .chip, .share-url, .take-roles, .take-way:not(.is-main), .take-gauge, .gi-step, .gi-run, .gi-run-acts button, .gi-row, .gi-tag:not(.is-now), .notice-no, .legal-ask-no, .air-val, .air-vals, .air-unknown .air-est, .air-usual, .air-usual-note, .air-today-day, .s-day, .day-detail, .air-route-row, .air-sq, .off-ask-ico, .off-ask-note, .off-meter, .off-bar, .take-bar, .stop.is-exit) {
   background-color: rgb(30 30 28 / .08);
 }
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .air-track::before { background: rgb(30 30 28 / .22); }
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.air-prof, .air-today, .day-leg, .share-qr, .gi-foot) { border-top-color: rgb(30 30 28 / .16); }
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .air-chart-fill { fill: rgb(30 30 28 / .12); }
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .take-way.is-main .take-hint { color: color-mix(in srgb, var(--ink) 78%, transparent); }
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.take-way.is-main:hover:not(:disabled), .fav-take-btn:hover) { background: color-mix(in srgb, var(--fg) 86%, var(--ink)); color: var(--ink); }
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) .gi-save:hover:not(:disabled) { background: color-mix(in srgb, var(--hot) 85%, #000); color: #FFFFFF; }
 body:is(.look-pergament, .look-aufbau, .look-kartentisch) .stop.is-exit {
   box-shadow: -8px 0 0 rgb(30 30 28 / .08), 8px 0 0 rgb(30 30 28 / .08);
 }
