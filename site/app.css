@@ -458,6 +458,15 @@ html.hunted .radar { animation: siren 1s steps(1) infinite; }
 .card-head button { width: 28px; height: 28px; flex: none; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--dim); }
 .card-head button:hover { color: var(--fg); }
 .card-head svg { width: 16px; height: 16px; }
+/* The station from edge to edge, its credit on the picture in every look. Leave room for the departures too. */
+.station-photo { position: relative; display: grid; align-items: end; flex: none; margin: -14px -14px 12px; min-height: clamp(52px, calc(18vh / var(--tz, 1)), 158px); }
+@media (prefers-reduced-motion: no-preference) { .station-photo { animation: tripReveal .24s cubic-bezier(.22, 1, .36, 1); } }
+.station-photo > a { position: absolute; inset: 0; }
+.station-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.station-photo > a:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.station-photo figcaption { position: relative; padding: 21px 14px 7px; color: #fff; background: linear-gradient(transparent, rgb(5 8 13 / .76) 20px, rgb(5 8 13 / .88)); font: 500 13px/1.3 var(--font-ui); letter-spacing: .02em; overflow-wrap: anywhere; pointer-events: none; }
+.station-photo figcaption a { color: inherit; text-underline-offset: 2px; text-decoration-color: rgb(255 255 255 / .6); pointer-events: auto; }
+.station-photo figcaption a:hover { text-decoration-color: currentColor; }
 .card-lines { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-width: 100%; }
 .line { flex: none; white-space: nowrap; min-width: 30px; padding: 3px 6px; color: #fff; font: 700 15px/1 var(--font-ui); letter-spacing: .04em; text-align: center; }
 .card-status { margin: 10px 0 0; font: 700 16px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
@@ -1030,6 +1039,10 @@ noscript .notice { z-index: 9; }
      where the phone has a home bar the room that bar needs, not both added up) */
   .card.peek { max-height: calc(var(--peek, 82px) + max(16px, env(safe-area-inset-bottom, 0px) - 6px)); overflow: hidden; }
   .card.peek > :not(.card-head) { visibility: hidden; }
+  .card.peek .station-photo { display: none; }
+  .station-photo { margin-top: -22px; }
+  body:is([data-text="l"], [data-text="xl"]) .card:not(.expanded) .station-photo { min-height: clamp(52px, 11vh, 158px); }
+  .card:has(> .station-photo):not(.peek)::before { position: relative; z-index: 1; background: #fff; box-shadow: 0 1px 4px rgb(5 8 13 / .65); pointer-events: none; }
   .card.is-livery .card-head { margin: 0 -14px; }
   /* an aircraft's sheet: the band with the grip in the airline's colour too (it was the sheet's dark above the head) */
   .card.is-livery { padding-top: 0; }
@@ -1126,6 +1139,9 @@ noscript .notice { z-index: 9; }
   .sign { font-size: 14px; }
   .trip { max-height: calc(100% - 16px); top: 8px; bottom: auto; right: calc(var(--edge-r) + 44px); left: auto; width: min(380px, 55%); border-radius: 0; transform: none; }
   .card { max-height: calc(100% - 24px); width: min(380px, 60%); }
+  /* A small phone on its side with larger text: keep the buttons beside the name and room for the departures. */
+  body:is([data-text="l"], [data-text="xl"]) .card:has(> .station-photo) { width: min(390px, calc(100% - 60px)); }
+  .station-photo { margin-bottom: 6px; }
   .nav-top { top: 6px; }
   .nav-turn { width: 70px; } .nav-turn svg { width: 34px; height: 34px; } .nav-turn span { font-size: 20px; }
   .nav-street { font-size: 20px; }

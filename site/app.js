@@ -3260,6 +3260,7 @@ let goSeq = 0;   // (a vehicle asked for from a station's departures is still wa
 function plainCardHead() {
   // (an aircraft's day open: another card in its place takes its lines off the map, see showDay)
   if ($("card").dataset.kind === "tagesverlauf") dayClear();
+  $("card").querySelector(".station-photo")?.remove();
   $("card").querySelector(".card-badge")?.remove(); $("cardIcon").hidden = false; $("cardStatus").className = "card-status";
   $("card").classList.remove("is-livery"); $("card").style.removeProperty("--livery"); $("card").style.removeProperty("--livery-ink");
   // (riding along belongs to a vehicle's card only: a place opened from it ends the ride and has no such button)
@@ -3357,10 +3358,12 @@ async function openCard(f) {
   if (cat.key === "laden") charging().then((m) => m.showCard(me, f.properties.name)).catch(() => {});
   // a stop of a capital whose departures come from its own timetable (Zagreb, Krefeld: feeds.json "deps"),
   // else live global GTFS departures anywhere worldwide (site/gtfs-global.mjs)
-  const isStop = cat.key === "ubahn" || cat.key === "bahnhof" || cat.key === "fernbahnhof" || cat.key === "tram" || cat.key === "bus";
+  const station = cat.key === "ubahn" || cat.key === "bahnhof" || cat.key === "fernbahnhof";
+  const isStop = station || cat.key === "tram" || cat.key === "bus";
   if (f.properties.d < 0 && isStop) {
     if (!capitalDepartures(me, cat.key)) showGlobalDepartures(me, cat.key);
   }
+  if (station && f.properties.name && $("cardName").textContent === me.name) showStationPhoto(me, cat.key);
   if (f.properties.d < 0) return;
   let det = DET.get(f.properties.d);
   if (!det && DREF.has(f.properties.d)) {
@@ -4109,6 +4112,54 @@ function capitalDepartures(place, tapped) {
    worldwide live transit vehicles outside Austria/FEEDS, and worldwide transit routing outside Austria. */
 let gtfsGlobalProm = null;
 const gtfsGlobal = () => (gtfsGlobalProm ??= import(`./gtfs-global.mjs?v=${V}`));
+
+// A station's picture and its credit come in together, once the picture is there. Until then (and wherever none
+// is known for sure) the head is the usual one with the station's blip. The departures never wait for the picture.
+const stationThumbs = new Map();
+async function showStationPhoto(place, kind) {
+  try {
+    const m = await gtfsGlobal();
+    if (cardPlace !== place) return;
+    const p = await m.stationImage(place.pos[1], place.pos[0], place.name, kind);
+    if (!p || cardPlace !== place) return;
+    if (stationThumbs.has(p)) { $("card").prepend(stationThumbs.get(p)); return; }
+    const img = new Image();
+    img.alt = p.title; img.referrerPolicy = "no-referrer";
+    img.src = p.thumbnailUrl || p.url;
+    try { await img.decode(); } catch {
+      if (cardPlace !== place || !p.url || img.src === p.url) return;
+      img.src = p.url;
+      await img.decode();
+    }
+    if (cardPlace !== place) return;
+    const link = (href, label) => {
+      const a = document.createElement("a");
+      a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.append(label, Object.assign(document.createElement("span"), { className: "sr-only", textContent: ", " + tr("öffnet in neuem Tab") }));
+      return a;
+    };
+    const fig = document.createElement("figure"), credit = document.createElement("figcaption");
+    fig.className = "station-photo"; credit.dir = "auto";
+    // Keep the source's own words. The file page also gives the terms where there is no separate licence link.
+    const parts = p.attribution.split(" · ");
+    if (!parts.includes(p.licenseName)) parts.push(p.licenseName);
+    for (const part of parts) {
+      if (credit.childNodes.length) credit.append(" · ");
+      credit.append(part === p.licenseName ? link(p.licenseUrl || p.sourcePageUrl, part)
+        : part === "Wikimedia Commons" || part === "railway-stations.org" ? link(p.sourcePageUrl, part) : part);
+    }
+    const source = link(p.sourcePageUrl, img);
+    source.title = p.title;
+    fig.append(source, credit);
+    $("card").prepend(fig);
+    // Commons redirects twice even for a return to the same thumbnail. Keep just a few, never the large originals.
+    // The key is the answer itself: when its hour is up the picture and credit are looked up anew together.
+    if (img.src === p.thumbnailUrl && img.naturalWidth * img.naturalHeight <= 1000000) {
+      stationThumbs.set(p, fig);
+      if (stationThumbs.size > 8) stationThumbs.delete(stationThumbs.keys().next().value);
+    }
+  } catch {}   // offline, or the picture itself is no longer there
+}
 
 async function showGlobalDepartures(place, tapped) {
   const box = $("cardDeps");
@@ -9862,7 +9913,11 @@ if (WORLD) {
 const cardSheet = makeSheet($("card"), {
   states: ["full", "half", "peek"], close: () => closeCard(), rank: 1,
   get: () => ($("card").classList.contains("peek") ? "peek" : $("card").classList.contains("expanded") ? "full" : "half"),
-  set: (st) => { const c = $("card"); if (st === "peek" && !c.classList.contains("peek")) peekSize(); c.classList.toggle("peek", st === "peek"); c.classList.toggle("expanded", st === "full"); },
+  set: (st) => {
+    const c = $("card"), fold = st === "peek" && !c.classList.contains("peek");
+    c.classList.toggle("peek", st === "peek"); c.classList.toggle("expanded", st === "full");
+    if (fold) peekSize();   // the title alone, once a station's picture is out of the way
+  },
 });
 // (folded down like a place's card: only the row with the ways and the time stays, the map above is free; a tap on it
 // unfolds it again. keepPeek keeps a downward swipe from full/half on peek instead of clearing the route. --peek is
@@ -14874,6 +14929,7 @@ function sourcesNow() {
   try { language = new Intl.DisplayNames([LOCALE], { type: "language" }).of(LANG) || LANG; } catch {}
   return {
     world: WORLD, austria: !WORLD || overAt, city: WORLD ? FOCUS?.slug || null : CITY.slug, vehCity,
+    stationPhoto: !!$("card").querySelector(".station-photo")?.offsetHeight,
     mini: { on: !!LOOKS[look]?.photo, ...miniSrc },
     trains: !!trains && trainsOn() && z >= TRAINS_FAR, rail: trains?.sources || null,
     air: !!AIR_BASE && !!air && airOn(), charge: !!document.getElementById("chargeCredit") && !$("chargeCredit").hidden,

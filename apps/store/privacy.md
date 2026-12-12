@@ -17,6 +17,8 @@ What the apps do, as the code has it (docs/apps.md):
     plus speech recognition models, additional voices and offline map packs only when the user asks for them.
 - The phone asks these services directly over https (each sees the device's IP address):
   - OpenFreeMap (`tiles.openfreemap.org`): vector map tiles and fonts (preloaded when idle).
+  - Opening a railway or metro station's card sends the station's name and coordinates to `prod.cuzimmartin.dev`.
+    Photos load directly from Wikimedia Commons or railway-stations.org.
   - Aerial, satellite and terrain tile servers when the user selects the Miniature or Realistic look (`basemap.at`,
     `mapsneu.wien.gv.at`, NASA GIBS, EOX, open regional aerial services, AWS Terrain Tiles while flying along).
   - Helsinki HSL (`wss://mqtt.hsl.fi`) when viewing Helsinki with transit on; Entur (`api.entur.io`) and TfL

@@ -29,6 +29,7 @@
 //             "trains", "air", "charge", "radar", "bkm"   that layer is on the map (charge: E-Control's status dots,
 //                                charging.mjs mapCredit; bkm: Vienna's building model)
 //             "route"            a route is planned or a navigation runs
+//             "stationPhoto"     a station's card shows its picture
 //             "warn", "pegel"    GeoSphere's warnings, eHYD's gauges are drawn in the view (live-at.mjs, the footer's credits)
 //             "feiertage"        the timetables know this year's public holidays (app.js svcBit)
 //             "lang:<code>"      the page's language (its voice)
@@ -115,8 +116,8 @@ export const SOURCES = [
   { id: "valhalla", group: "routen", name: "FOSSGIS Valhalla", icon: "route", href: "https://github.com/valhalla/valhalla",
     what: "Fuß- und Rollstuhlrouten und Tempolimits", lic: ODBL, credit: null, when: ["route"] },
   { id: "gtfs-global", group: "oeffis", name: "@martiinhier (cuzimmartin.dev)", short: "@martiinhier", icon: "tram-front",
-    href: "https://x.com/martiinhier", what: "Weltweite Abfahrten, Live-Öffis, Öffi-Routen und Leihräder",
-    lic: null, credit: "@martiinhier · prod.cuzimmartin.dev", when: ["world"] },
+    href: "https://x.com/martiinhier", what: "Bahnhofsbilder, weltweite Abfahrten, Live-Öffis, Öffi-Routen und Leihräder",
+    lic: null, credit: "@martiinhier · prod.cuzimmartin.dev", when: ["world", "stationPhoto"] },
   // (GeoSphere's Data Hub asks for exactly this credit, data.hub.geosphere.at/de/legal; eHYD's metadata for
   // "Datenquelle: ehyd.gv.at" linked to ehyd.gv.at; docs/live-at.md)
   { id: "geosphere", group: "karte", name: "GeoSphere Austria", icon: "triangle-alert", href: "https://data.hub.geosphere.at/",
@@ -605,7 +606,7 @@ export function relevant(s, ctx) {
   return s.when.some((w) => {
     if (w === "always") return true;
     if (w === "world" || w === "austria" || w === "trains" || w === "air" || w === "charge" || w === "radar" || w === "bkm" || w === "route" || w === "voice" || w === "asr"
-      || w === "warn" || w === "pegel" || w === "feiertage" || w === "events" || w === "eventsorg") return !!ctx[w];
+      || w === "warn" || w === "pegel" || w === "feiertage" || w === "events" || w === "eventsorg" || w === "stationPhoto") return !!ctx[w];
     if (w.startsWith("city:")) return ctx.city === w.slice(5) || ctx.vehCity === w.slice(5);
     if (w.startsWith("lang:")) return ctx.lang === w.slice(5);
     if (w === "mini") return !!ctx.mini?.on;
