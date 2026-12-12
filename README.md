@@ -326,6 +326,8 @@ recorded, stored or sent. The places you chose last in the search and where you 
 When the browser cannot give a position and you press the location button, the map asks the Worker only for the city
 your internet connection belongs to (Cloudflare's own data, rounded to a tenth of a degree, not stored) and shows that
 city as approximate, never as your position.
+Opening a railway or metro station's card asks `prod.cuzimmartin.dev` for a photo by the station's name and
+coordinates. The browser loads the picture directly from Wikimedia Commons or railway-stations.org.
 A shared link carries the shared place (its name and point,
 for a route from a chosen start also its line) in its address, so that messengers can show a preview of it; it never
 carries your own position: a view around you goes in rounded to about a kilometre (only a parking spot you share
@@ -395,6 +397,9 @@ the ones behind the current view first (the list is [`site/sources.mjs`](site/so
   and bike/e-scooter/moped sharing (GBFS): [`prod.cuzimmartin.dev`](https://prod.cuzimmartin.dev/) by
   [@martiinhier](https://x.com/martiinhier) (polite client-side TTL caching, debouncing, and grid-snapped queries so
   concurrent visitors share upstream Redis cache entries; see [docs/upstream-limits.md](docs/upstream-limits.md)).
+- Station photos from [Wikimedia Commons](https://commons.wikimedia.org/) and [railway-stations.org](https://railway-stations.org/),
+  found through the same service. Each photo keeps its own licence. The station's card gives the credit and links
+  to the file page and the licence.
 - Aircraft: positions from [adsb.fi](https://adsb.fi) open data (personal, non-commercial use) and
   [adsb.lol](https://adsb.lol) (ODbL); routes and aircraft data from
   [vradarserver/standing-data](https://github.com/vradarserver/standing-data) (CC0) and routes learnt from adsb.lol's

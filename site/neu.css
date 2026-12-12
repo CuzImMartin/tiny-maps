@@ -12,6 +12,7 @@
 .navigating .neu-pill, .riding .neu-pill, .flying .neu-pill, #app:has(#find:not([hidden])) .neu-pill { display: none; }
 #app:has(.neu-pill) .warn-pill, #app:has(.neu-pill) .limit-note { top: calc(var(--top) + 42px); }
 @media (min-width: 641px) { #app:has(#trip:not([hidden])) .neu-pill { display: none; } }
+@media (max-width: 1100px) { #app:has(.station-photo) .neu-pill { display: none; } }
 @media (max-width: 640px) {
   .neu-pill { top: calc(var(--top) + 52px); max-width: calc(100% - var(--edge-l, 0px) - var(--edge-r, 0px) - 56px); }
   #app:has(.neu-pill) .warn-pill, #app:has(.neu-pill) .limit-note { top: calc(var(--top) + 94px); }

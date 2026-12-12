@@ -1,8 +1,8 @@
-// Worldwide GTFS & GBFS live client (prod.cuzimmartin.dev/api/gtfs):
+// Worldwide GTFS & GBFS live client and station pictures (prod.cuzimmartin.dev/api):
 // Provides on-demand global station departures, bike/e-scooter/moped rentals, viewport live transit vehicles,
 // and worldwide transit journey routing outside Austria (or where no local high-detail timetable exists).
-// Polite by design: in-memory TTL caching, in-flight deduplication, AbortSignal cancellation, and automatic
-// single retry on transient rolling-deploy 404/502/503 responses.
+// In-memory TTL caching and in-flight deduplication. Live queries can retry after a transient 404/502/503 during
+// a rolling deploy. A 404 for a picture means there is none to show.
 
 export const GTFS_API_ROOT = "https://prod.cuzimmartin.dev/api";
 export const GTFS_BASE = GTFS_API_ROOT + "/gtfs";
@@ -65,12 +65,17 @@ function cacheSet(key, val, ttl) {
   cache.set(key, { exp: Date.now() + ttl, val });
 }
 
-async function fetchJson(path, { ttl = 30000, signal = null, timeout = 12000 } = {}) {
-  const now = Date.now();
+// A caller with its own abort signal must not cancel another caller's request.
+async function cached(path, run, signal) {
   const hit = cache.get(path);
-  if (hit && hit.exp > now) return hit.val;
+  if (hit && hit.exp > Date.now()) return hit.val;
   if (!signal && inflight.has(path)) return inflight.get(path);
+  const p = run().finally(() => { if (inflight.get(path) === p) inflight.delete(path); });
+  if (!signal) inflight.set(path, p);
+  return p;
+}
 
+async function fetchJson(path, { ttl = 30000, signal = null, timeout = 12000 } = {}) {
   const run = async () => {
     const url = (path.startsWith("/global/") ? GTFS_API_ROOT : GTFS_BASE) + path;
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -108,9 +113,7 @@ async function fetchJson(path, { ttl = 30000, signal = null, timeout = 12000 } =
     return null;
   };
 
-  const p = run().finally(() => { if (inflight.get(path) === p) inflight.delete(path); });
-  if (!signal) inflight.set(path, p);
-  return p;
+  return cached(path, run, signal);
 }
 
 const MODE_KIND = {
@@ -170,6 +173,54 @@ export function modeColour(mode, color) {
 }
 
 const normName = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+/* ---------- a station's picture, only for its open card ---------- */
+// Keep the whole name, in any script. Two stations can be on the very same square (Wien Floridsdorf and the
+// U-Bahn Floridsdorf): neither a nearby point alone nor a name found in the other one's aliases is enough.
+function stationName(s) {
+  return typeof s === "string" ? s.normalize("NFKC").toLowerCase().replace(/\bhbf\b/g, "hauptbahnhof")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().replace(/^(?:bahnhof|station) /, "")
+    .replace(/ (?:bahnhof|(?:railway |railroad |train |metro |subway )?station)$/, "") : "";
+}
+
+function stationPicture(data, name, metro, radius) {
+  const { station: s, image, copyright: c } = data || {};
+  if (!s?.name || !/^Q[1-9]\d*$/.test(s.wikidataId) || !Number.isFinite(s.distanceMeters) || s.distanceMeters < 0 || s.distanceMeters > radius) return null;
+  const key = stationName(name), labels = [s.name, s.localName];
+  if (!key || !labels.some((l) => stationName(l) === key)) return null;
+  const other = metro ? /\b(?:railway|railroad|train) station\b/i : /\b(?:m[eé]tro|subway|u[- ]bahn|underground)\b/i;
+  if (labels.some((l) => other.test(l))) return null;
+
+  const photo = (v) => {
+    const url = safeHttpUrl(v);
+    return /^https:\/\/(?:(?:commons|upload|thumb)\.wikimedia\.org|api\.railway-stations\.org)\//.test(url) ? url : "";
+  };
+  const url = photo(image?.url), thumbnailUrl = photo(image?.thumbnailUrl);
+  const sourcePageUrl = safeHttpUrl(c?.sourcePageUrl), licenseUrl = safeHttpUrl(c?.licenseUrl);
+  const attribution = c?.attribution?.trim(), licenseName = c?.licenseName?.trim();
+  // Never shorten a credit to fit the head.
+  if ((!url && !thumbnailUrl) || !sourcePageUrl || !attribution || attribution.length > 200 || !c.photographerName?.trim()
+      || !licenseName || licenseName.length > 80 || (c.licenseUrl && !licenseUrl)) return null;
+  return { url, thumbnailUrl, title: clampStr(image.title, 240) || name, attribution, sourcePageUrl, licenseName, licenseUrl };
+}
+
+export async function stationImage(lat, lon, name, kind) {
+  const q = typeof name === "string" && name.trim(), metro = kind === "ubahn";
+  if (!q || q.length > 256 || !validCoord(lon, lat) || !(metro || kind === "bahnhof" || kind === "fernbahnhof")) return null;
+  const radius = metro ? 100 : 250;
+  const path = "/stations/image?" + new URLSearchParams({ q, lat: lat.toFixed(5), lng: lon.toFixed(5), radius });
+  return cached(path, async () => {
+    try {
+      const res = await fetch(GTFS_API_ROOT + path, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout?.(5000) });
+      // The map has no Wikidata id to tell a 409's candidates apart. Remember a miss too, never retry by distance.
+      if (!res.ok && res.status !== 404 && res.status !== 409) return null;
+      const answer = res.ok ? await readJsonCapped(res) : null;
+      const picture = answer && answer.success !== false ? stationPicture(answer.data, q, metro, radius) : null;
+      cacheSet(path, picture, (picture ? 60 : 10) * 60000);
+      return picture;
+    } catch { return null; }
+  });
+}
 
 /* ---------- 1. Worldwide Station Lookup & Live Departures ---------- */
 export async function findStation(lat, lon, name = "", { radius = 260, signal = null } = {}) {

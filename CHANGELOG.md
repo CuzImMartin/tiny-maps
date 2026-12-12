@@ -38,6 +38,7 @@ de: Fahrersicht in Bim, Bus und U-Bahn: Häuser stehen fest auf der Straße, mit
 Over 120 live public transport cities worldwide, global live vehicles and bike sharing, and the houses of the Realistic look drawn anew. Releases from v1.0.102 on.
 
 **Public transport**
+- Open a railway or U-Bahn station to see a photo above its name, with the photographer, licence and a link to the original, wherever the picture can be matched to that station.
 - 109 more cities with live public transport across Europe, North America and Australia/Asia (124 live cities in total), reachable directly from the globe pins and the live cities drawer in one tap.
 - Global live vehicles, intermediate stops with platforms and delays, route shapes and bike-sharing stations worldwide (via `@martiinhier` / `cuzimmartin.dev`), covering countries such as Switzerland, Norway, France and more even outside the dedicated city feeds.
 - Riding along in the driver's view with Vienna's detailed buildings on: the houses ahead are loaded before they come into sight, and the view is made of about a ninth of the triangles it was made of before.
