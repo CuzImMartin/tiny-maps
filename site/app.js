@@ -2064,13 +2064,8 @@ function tripBusy(on) { if (!on || (waypoint && !nav.on)) $("trip")._sheet?.load
 // the world and all Austria: Öffis where the Wiener Linien planner answers (Wien). Without GPS/origin yet, show the
 // Öffis tab whenever the chosen goal, start or map centre lies in Wien so visitors without GPS can pick Öffis right away
 function syncOeffiMode() {
-  if (!(WORLD || TILE_MODE)) return;
-  const wb = CITIES.wien.bounds, inW = (p) => p && p[0] > wb[0][0] && p[0] < wb[1][0] && p[1] > wb[0][1] && p[1] < wb[1][1];
-  const o = origin(), g = waypoint?.pos;
-  const ok = o && g ? inW(o) && inW(g) : g ? inW(g) : o ? inW(o) : inW(map.getCenter().toArray());
   const ob = modeBox.querySelector('[data-mode="oeffi"]');
-  ob.hidden = !ok;
-  if (!ok && tripMode === "oeffi") modeBox.querySelector('[data-mode="auto"]')?.click();
+  if (ob) ob.hidden = false;
   syncAccess();
   syncWhen();
   syncSeg(modeBox, true);
@@ -8941,9 +8936,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && (l
 /* ---------- Öffi trips in Wien: the Wiener Linien / VOR route planner, drawn leg by leg ---------- */
 let tripMode = "auto";
 const modeBox = $("tripModes");
-// Öffi trips come from the Wiener Linien planner, which answers for Wien
-// Öffis where there is a planner: the Wiener Linien one for Wien, our own wherever the city has a timetable file
-if (!(CITY.slug === "wien" || CITY.transit)) modeBox.querySelector('[data-mode="oeffi"]').hidden = true;
+// Öffi trips: Wiener Linien / VOR in Austria, local timetable where present, and global GTFS journeys worldwide
+// (keep the Transit mode visible on every page; fallback cleanly if no connection is returned)
 // barrier-free: wheelchair routes on foot (no steps, gentle ramps) and Öffi trips with lifts and low-floor vehicles only
 let access = hashParams().get("bf") === "1";
 function syncAccess() {
@@ -9017,9 +9011,13 @@ async function transitRoute(later) {
         const firstRide = res.legs.find((l) => !l.walk);
         dep = (firstRide ? firstRide.t0 : dep) + 60 - (firstRide ? res.legs[0].t1 - res.legs[0].t0 : 0);
       }
+      if (!found.length) {
+        const m = await gtfsGlobal();
+        found = await m.planJourneys(origin(), waypoint.pos, { wheelchair: access });
+      }
     } else {
       const oPos = origin(), dPos = waypoint.pos;
-      const outsideAT = WORLD && (!inAustria(oPos) || !inAustria(dPos));
+      const outsideAT = !inAustria(oPos) || !inAustria(dPos);
       const globalIso = () => {
         if (later?.iso) return later.iso;
         if (later?.date && later?.time) {
