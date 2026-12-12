@@ -461,8 +461,8 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       const feats = B.parts(k), c = c0;
       if (!feats) continue;
       const [cx, cy] = k.split("_").map(Number), lng = (cx + 0.5) / 100, lat = (cy + 0.5) / 100;
-      const gCell = ter ? Math.round(elevAt(lng, lat)) : 0;
-      const ver = feats.length + ":" + (ter ? "t" + gCell : "f");
+      const gCell = ter ? elevAt(lng, lat) : 0;
+      const ver = feats.length + ":" + (ter ? (gCell ? "t1" : "t0") : "f");
       if (c && c.ver === ver) { c.epoch = epoch; continue; }
       const parts = [];
       for (const f of feats) {
@@ -474,10 +474,10 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         }
         if (!r.length) continue;
         const n = ((Math.imul(r[0][0], 73856093) ^ Math.imul(r[0][1], 19349663)) >>> 0) % 99991;
-        const g = ter ? elevAt(r[0][0] / 1e6, r[0][1] / 1e6) : 0;
+        const g = ter && gCell ? elevAt(r[0][0] / 1e6, r[0][1] / 1e6) : 0;
         parts.push({ h: f.properties.h, b: f.properties.b || 0, g, n, col: null, r });
       }
-      const cell = { ver, epoch, job: 0, mesh: c?.mesh || null, ax: mercX(lng) * EARTH, ay: -mercY(lat) * EARTH, cl: Math.cos(lat * R), born: 0 };
+      const cell = { ver, epoch, job: 0, mesh: c?.mesh || null, ax: mercX(lng) * EARTH, ay: -mercY(lat) * EARTH, cl: Math.cos(lat * R), lng, lat, g0: gCell, born: 0 };
       cells.set(key, cell);
       send(key, { grid: "deg", ax: cell.ax, ay: cell.ay, cl: cell.cl, zone: zoneAt([lng, lat]), parts });
     }
@@ -549,7 +549,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       if (ter) {
         const lngH = (mx / GRID) * 360 - 180, latH = Math.atan(Math.sinh(Math.PI * (1 - (2 * my) / GRID))) / R;
         g = elevAt(lngH, latH);
-        C.ter = (C.ter + Math.round(g) * 7) % 1000000007;
+        if (g) C.ter = 1;
       }
       for (const piece of H.pieces) C.parts.push({ h: H.h, b: H.b, g, n: H.n, col: H.col, r: piece.r, cut: piece.cut });
       C.n++;
@@ -561,10 +561,11 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     const want = new Set(), ter = !!map.getTerrain();
     for (const [key, C] of tileCells) {
       want.add(key);
-      const ver = C.n + ":" + C.sum + (ter ? ":t" + C.ter : ":f"), c = cells.get(key);
-      if (c && c.ver === ver) continue;
       const X = (C.cx + 0.5) * CELL / GRID, Y = (C.cy + 0.5) * CELL / GRID, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * Y))) / R, lng = X * 360 - 180;
-      const cell = { ver, job: 0, mesh: c?.mesh || null, ax: X * EARTH, ay: -Y * EARTH, cl: Math.cos(lat * R), born: 0 };
+      const gCell = ter ? elevAt(lng, lat) : 0;
+      const ver = C.n + ":" + C.sum + (ter ? (C.ter || gCell ? ":t1" : ":t0") : ":f"), c = cells.get(key);
+      if (c && c.ver === ver) continue;
+      const cell = { ver, job: 0, mesh: c?.mesh || null, ax: X * EARTH, ay: -Y * EARTH, cl: Math.cos(lat * R), lng, lat, g0: C.ter ? gCell : 0, born: 0 };
       cells.set(key, cell);
       send(key, { grid: "tile", ax: cell.ax, ay: cell.ay, cl: cell.cl, zone: zoneAt([lng, lat]), parts: C.parts });
     }
@@ -650,12 +651,15 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         gl.uniform1f(P.u.u_night, night);
         if (P.u.u_key) gl.uniform1f(P.u.u_key, P === footP ? foot : key);
         if (P.u.u_near) gl.uniform1f(P.u.u_near, near ? 1 : 0);
+        const ter = !!map.getTerrain();
         for (const c of cells.values()) {
           const m = c.mesh;
           if (!m) continue;
           const ax = c.ax / EARTH, ay = -c.ay / EARTH;
+          const gNow = ter && c.lng != null ? elevAt(c.lng, c.lat) : 0;
+          const dz = ter ? (gNow - (c.g0 || 0)) / (EARTH * c.cl) : 0;
           for (let i = 0; i < 16; i++) m64[i] = M[i];
-          for (let i = 0; i < 4; i++) m64[12 + i] = M[i] * ax + M[4 + i] * ay + M[12 + i];
+          for (let i = 0; i < 4; i++) m64[12 + i] = M[i] * ax + M[4 + i] * ay + M[8 + i] * dz + M[12 + i];
           // (a cell wholly behind the camera: w, the depth along the view, below 0 for all of its 900 m round & altitude)
           if (m64[15] + Math.hypot(m64[3], m64[7]) * (900 / (EARTH * c.cl)) + Math.abs(m64[11]) * ((m.maxH || 120) / (EARTH * c.cl)) < 0) continue;
           // where the camera stands, from the view's own matrix (the point it maps to no place on the screen: x, y
