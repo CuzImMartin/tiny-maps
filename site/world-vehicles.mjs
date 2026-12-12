@@ -10,7 +10,9 @@ const L_LBL = "wveh-lbl";
 const MIN_Z = 13.5;
 const POLL_MS = 20000;
 
-export function startWorldVehicles(map, { active, onTap } = {}) {
+const RAIL_MODES = new Set(["RAIL", "REGIONAL", "REGIONAL_RAIL", "REGIONAL_FAST_RAIL", "LONG_DISTANCE", "HIGHSPEED_RAIL", "NIGHT_RAIL", "SUBURBAN"]);
+
+export function startWorldVehicles(map, { active, onTap, skipRail } = {}) {
   let running = false;
   let pollTimer = 0;
   let moveTimer = 0;
@@ -124,36 +126,42 @@ export function startWorldVehicles(map, { active, onTap } = {}) {
     if (!running || !fc || ac.signal.aborted) return;
 
     const now = performance.now();
+    const noRail = !!skipRail?.();
     const nextIds = new Set();
-    for (const f of fc.features) {
-      const c = f.geometry?.coordinates;
-      const p = f.properties || {};
+    for (const f of fc.features.slice(0, 150)) {
+      const c = f?.geometry?.coordinates;
+      const p = f?.properties || {};
       if (!Array.isArray(c) || c.length < 2) continue;
-      const id = String(f.id || p.tripId || `${p.line}:${c[0].toFixed(4)}:${c[1].toFixed(4)}`);
+      const lon = Number(c[0]), lat = Number(c[1]);
+      if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+      const mode = String(p.vehicleType || p.mode || "").toUpperCase();
+      if (noRail && RAIL_MODES.has(mode)) continue;
+      const pos = [lon, lat];
+      const id = String(f.id || p.tripId || `${p.line}:${lon.toFixed(4)}:${lat.toFixed(4)}`).slice(0, 180);
       nextIds.add(id);
       const prev = items.get(id);
-      const line = String(p.line || "").slice(0, 6);
+      const line = String(p.line || "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 6);
       const colour = modeColour(p.vehicleType || p.mode, p.color);
       const kind = modeKind(p.vehicleType || p.mode, p.category);
       items.set(id, {
         id,
-        tripId: p.tripId || (typeof f.id === "string" ? f.id : ""),
-        operator: p.operator || "",
-        p0: prev?.cur || c,
-        p1: c,
-        cur: prev?.cur || c,
+        tripId: String(p.tripId || (typeof f.id === "string" ? f.id : "")).slice(0, 200),
+        operator: String(p.operator || "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 60),
+        p0: prev?.cur || pos,
+        p1: pos,
+        cur: prev?.cur || pos,
         t0: now,
         dur: prev ? 1400 : 1,
         bearing: Number(p.bearing),
-        status: p.status || "IN_TRANSIT",
-        mode: String(p.vehicleType || p.mode || "").toUpperCase(),
+        status: String(p.status || "IN_TRANSIT").slice(0, 32),
+        mode,
         line,
         kind,
         colour,
         realtime: !!p.realtime,
-        delay: Number.isFinite(p.delay) ? Math.round(p.delay) : 0,
-        from: p.fromStationName || "",
-        to: p.toStationName || "",
+        delay: Number.isFinite(p.delay) ? Math.max(-120, Math.min(360, Math.round(p.delay))) : 0,
+        from: String(p.fromStationName || "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 100),
+        to: String(p.toStationName || "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 100),
         source: GTFS_CREDIT,
       });
     }

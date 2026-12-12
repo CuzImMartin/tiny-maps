@@ -4226,6 +4226,7 @@ function openRentalCard(item) {
   }
   if (item.url && /^https?:\/\//i.test(item.url)) {
     $("cardWeb").href = item.url;
+    $("cardWeb").rel = "noopener noreferrer";
     $("cardWeb").textContent = `${tr("Ausleihen")} ›`;
     $("cardWeb").hidden = false;
   }
@@ -4375,15 +4376,15 @@ function syncRentals() {
 
 let worldVehM = null, worldVehProm = null;
 function wantWorldVehicles() {
-  if (!WORLD || !vehOn() || flying || nav.on || map.getZoom() < 13.5) return false;
+  if (!vehOn() || flying || nav.on || map.getZoom() < 13.5) return false;
   const c = map.getCenter().toArray();
-  if (transitAt(c) || inAustria(c)) return false;
+  if (inWien(c) || transitAt(c)) return false;
   return true;
 }
 function syncWorldVehicles() {
   const want = wantWorldVehicles();
   if (!want) { worldVehM?.stop(); return; }
-  (worldVehProm ??= import(`./world-vehicles.mjs?v=${V}`).then((m) => (worldVehM = m.startWorldVehicles(map, { active: wantWorldVehicles, onTap: openWorldVehicleCard }))))
+  (worldVehProm ??= import(`./world-vehicles.mjs?v=${V}`).then((m) => (worldVehM = m.startWorldVehicles(map, { active: wantWorldVehicles, onTap: openWorldVehicleCard, skipRail: () => inAustria(map.getCenter().toArray()) }))))
     .then((m) => m.sync()).catch((e) => console.warn("world-vehicles", e));
 }
 
