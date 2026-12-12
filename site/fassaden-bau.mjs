@@ -329,10 +329,11 @@ export function build(cell) {
     let u0 = 0, m = 0;
     for (let r = head; r && m < n; r = r.next, m++) {
       for (let e = 0; e < r.segs.length; e += 5) {
+        const gnd = r.p.g || 0;
         for (const iv of r.list) {
-          W.push(r.segs[e], r.segs[e + 1], r.segs[e + 2], r.segs[e + 3], iv[0], iv[1], r.p.h, total, S.r, S.g, S.b, S.kind, S.seed, wn, u0, 0); stats.walls++;
-          // (a wall that stands on the ground: its foot on the pavement, see fassaden.mjs FOOT; 1 where the house has shops)
-          if (iv[0] < 0.6 && r.segs[e + 4] >= 0.8) F.push(r.segs[e], r.segs[e + 1], r.segs[e + 2], r.segs[e + 3], S.kind < 3.5 && iv[1] - iv[0] > 6 ? 1 : 0.3);
+          W.push(r.segs[e], r.segs[e + 1], r.segs[e + 2], r.segs[e + 3], iv[0], iv[1], r.p.h, total, S.r, S.g, S.b, S.kind, S.seed, wn, u0, gnd); stats.walls++;
+          // (a wall that stands on the ground: its foot on the pavement, see fassaden.mjs FOOT; flat ground only)
+          if (gnd === 0 && iv[0] < 0.6 && r.segs[e + 4] >= 0.8) F.push(r.segs[e], r.segs[e + 1], r.segs[e + 2], r.segs[e + 3], S.kind < 3.5 && iv[1] - iv[0] > 6 ? 1 : 0.3);
         }
         u0 += r.segs[e + 4];
       }
@@ -346,14 +347,14 @@ export function build(cell) {
   const lowV = [], highV = [];
   for (const p of parts) {
     if (!p.R.length) continue;
-    const flat = [], holes = [], V = p.h > 7 ? highV : lowV;
+    const flat = [], holes = [], V = p.h > 7 ? highV : lowV, gnd = p.g || 0;
     for (let ri = 0; ri < p.R.length; ri++) { if (ri) holes.push(flat.length / 2); for (let i = 0; i < p.R[ri].n * 2; i++) flat.push(p.R[ri].m[i]); }
     let tris;
     try { tris = earcut(flat, holes); } catch { tris = []; }
     for (let t = 0; t < tris.length; t += 3) {
       const a = tris[t] * 2, b = tris[t + 1] * 2, c = tris[t + 2] * 2;
-      V.push(flat[a], flat[a + 1], p.h, 0, flat[b], flat[b + 1], p.h, 0, flat[c], flat[c + 1], p.h, 0);
-      if (p.b > 0.3) V.push(flat[a], flat[a + 1], p.b, 1, flat[b], flat[b + 1], p.b, 1, flat[c], flat[c + 1], p.b, 1);
+      V.push(flat[a], flat[a + 1], p.h + gnd, 0, flat[b], flat[b + 1], p.h + gnd, 0, flat[c], flat[c + 1], p.h + gnd, 0);
+      if (p.b > 0.3) V.push(flat[a], flat[a + 1], p.b + gnd, 1, flat[b], flat[b + 1], p.b + gnd, 1, flat[c], flat[c + 1], p.b + gnd, 1);
       stats.roofTris += p.b > 0.3 ? 2 : 1;
     }
   }
@@ -382,7 +383,7 @@ export function build(cell) {
   };
   const seg = (d, i) => [(d[i] + d[i + 2]) / 2, (d[i + 1] + d[i + 3]) / 2, Math.min(d[i], d[i + 2]), Math.min(d[i + 1], d[i + 3]), Math.max(d[i], d[i + 2]), Math.max(d[i + 1], d[i + 3]), 0];
   const tri = (d, i) => [(d[i] + d[i + 4] + d[i + 8]) / 3, (d[i + 1] + d[i + 5] + d[i + 9]) / 3, Math.min(d[i], d[i + 4], d[i + 8]), Math.min(d[i + 1], d[i + 5], d[i + 9]), Math.max(d[i], d[i + 4], d[i + 8]), Math.max(d[i + 1], d[i + 5], d[i + 9]), d[i + 2]];
-  const walls = sorted(W, 16, (d, i) => { const q = seg(d, i); q[6] = d[i + 5]; return q; }), feet = sorted(F, 5, seg), low = sorted(lowV, 12, tri), high = sorted(highV, 12, tri);
+  const walls = sorted(W, 16, (d, i) => { const q = seg(d, i); q[6] = Math.max(0, d[i + 5] + d[i + 15]); return q; }), feet = sorted(F, 5, seg), low = sorted(lowV, 12, tri), high = sorted(highV, 12, tri);
   const roofs = new Float32Array(low.out.length + high.out.length);
   roofs.set(low.out); roofs.set(high.out, low.out.length);
   // (a triangle is three corners: the tables count corners from the roofs' start)

@@ -31,9 +31,11 @@ void main() {
   // (a wall seen from behind is not drawn: the camera on the house's side of its plane)
   if (dot(n, a_seg.xy - u_cam.xy) >= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec2 p = mix(a_seg.xy, a_seg.zw, s); float z = mix(a_dim.x, a_dim.y, t);
-  gl_Position = u_m * vec4(p.x * u_invE, -p.y * u_invE, z * u_mpm, 1.0);
+  float gnd = a_sty.w;
+  float zDraw = z + gnd - ((gnd != 0.0 && a_dim.x < 0.6 && t < 0.5) ? 5.0 : 0.0);
+  gl_Position = u_m * vec4(p.x * u_invE, -p.y * u_invE, zDraw * u_mpm, 1.0);
   v_uz = vec2(a_sty.z + s * l * u_cl, z);
-  v_rel = vec3((p - u_cam.xy) * u_cl, z - u_cam.z);
+  v_rel = vec3((p - u_cam.xy) * u_cl, zDraw - u_cam.z);
   v_w = a_dim; v_col = a_col; v_sty = a_sty.xyz; v_n = n;
   // the wall's own measures, once per wall: a ground floor where it stands on the street and is high enough, the
   // cornice where it reaches the part's top, between them whole storeys, along it whole bays between two piers
@@ -317,7 +319,11 @@ export function makeFassaden(map, { state, low, keyed, sharp = () => false, bkm 
   const cells = new Map();   // key -> { ver, job, mesh: { wvao, wbuf, n, rvao, rbuf, rn }, ax, ay, cl, born, stats }
   const m64 = new Float64Array(16), m32 = new Float32Array(16);
   const shown = (id) => map.getLayer(id) && (map.getLayoutProperty(id, "visibility") || "visible") === "visible";
-  const wanted = () => ok && state.on && !state.fly && !low() && !lowered() && !map.getTerrain() && map.getZoom() >= (active ? 14.9 : 15.2) && (shown("haus-3d") || shown("haus-wien"));
+  const wanted = () => ok && state.on && !state.fly && !low() && !lowered() && map.getZoom() >= (active ? 14.0 : 14.2) && (shown("haus-3d") || shown("haus-wien"));
+  const elevAt = (lng, lat) => {
+    if (!map.getTerrain()) return 0;
+    try { const e = map.queryTerrainElevation([lng, lat]); return Number.isFinite(e) ? e : 0; } catch { return 0; }
+  };
 
   function program(vs, fs, names) {
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn("fassaden", gl.getShaderInfoLog(s)); ok = false; } return s; };
@@ -427,7 +433,9 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     at(footP.p, "a_seg", 4, 20, 0, 1); at(footP.p, "a_k", 1, 20, 16, 1);
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
     const lowN = chunks.low.reduce((a, t) => a + t[1], 0);
-    c.mesh = { wbuf, fbuf, rvao, rbuf, w, f, wall, foot, lowN, fn: feet.length / 5, low: chunks.low.map(piece), high: chunks.high.map(piece), n: walls.length / 16, rn: roofs.length / 4 };
+    let maxH = 120;
+    for (const t of chunks.walls) if (t[5] > maxH) maxH = t[5];
+    c.mesh = { wbuf, fbuf, rvao, rbuf, w, f, wall, foot, lowN, fn: feet.length / 5, low: chunks.low.map(piece), high: chunks.high.map(piece), n: walls.length / 16, rn: roofs.length / 4, maxH };
     c.stats = stats;
     // (a cell new in the view comes in over a third of a second; one worked out again is swapped as it is)
     c.born = first && covering ? performance.now() : 0;
@@ -444,7 +452,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
 
   // Vienna's model: the cells the map shows now
   function syncBkm(B) {
-    const want = new Set();
+    const want = new Set(), ter = !!map.getTerrain();
     for (const k of B.keys) {
       const key = "b" + k;
       want.add(key);
@@ -452,8 +460,11 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       if (c0 && c0.epoch === epoch) continue;   // (nothing changed since this cell was looked at)
       const feats = B.parts(k), c = c0;
       if (!feats) continue;
-      if (c && c.ver === feats.length) { c.epoch = epoch; continue; }
-      const [cx, cy] = k.split("_").map(Number), lng = (cx + 0.5) / 100, lat = (cy + 0.5) / 100, parts = [];
+      const [cx, cy] = k.split("_").map(Number), lng = (cx + 0.5) / 100, lat = (cy + 0.5) / 100;
+      const gCell = ter ? Math.round(elevAt(lng, lat)) : 0;
+      const ver = feats.length + ":" + (ter ? "t" + gCell : "f");
+      if (c && c.ver === ver) { c.epoch = epoch; continue; }
+      const parts = [];
       for (const f of feats) {
         const r = [];
         for (const ring of f.geometry.coordinates) {
@@ -463,9 +474,10 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         }
         if (!r.length) continue;
         const n = ((Math.imul(r[0][0], 73856093) ^ Math.imul(r[0][1], 19349663)) >>> 0) % 99991;
-        parts.push({ h: f.properties.h, b: f.properties.b || 0, n, col: null, r });
+        const g = ter ? elevAt(r[0][0] / 1e6, r[0][1] / 1e6) : 0;
+        parts.push({ h: f.properties.h, b: f.properties.b || 0, g, n, col: null, r });
       }
-      const cell = { ver: feats.length, epoch, job: 0, mesh: c?.mesh || null, ax: mercX(lng) * EARTH, ay: -mercY(lat) * EARTH, cl: Math.cos(lat * R), born: 0 };
+      const cell = { ver, epoch, job: 0, mesh: c?.mesh || null, ax: mercX(lng) * EARTH, ay: -mercY(lat) * EARTH, cl: Math.cos(lat * R), born: 0 };
       cells.set(key, cell);
       send(key, { grid: "deg", ax: cell.ax, ay: cell.ay, cl: cell.cl, zone: zoneAt([lng, lat]), parts });
     }
@@ -527,22 +539,29 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     }
     // into cells by the house's middle (all of a house's pieces in one cell); a cell's sum tells when its houses
     // changed: another house, or more of one (not how the tiles cut them: that changes with every zoom)
-    const next = new Map(), Q = GRID / 2 ** 26;
+    const next = new Map(), Q = GRID / 2 ** 26, ter = !!map.getTerrain();
     for (const H of houses.values()) {
-      const cx = Math.floor((H.x0 + H.x1) / 2 / CELL), cy = Math.floor((H.y0 + H.y1) / 2 / CELL), key = "t" + cx + "_" + cy;
+      const mx = (H.x0 + H.x1) / 2, my = (H.y0 + H.y1) / 2;
+      const cx = Math.floor(mx / CELL), cy = Math.floor(my / CELL), key = "t" + cx + "_" + cy;
       let C = next.get(key);
-      if (!C) next.set(key, (C = { cx, cy, sum: 0, n: 0, parts: [] }));
-      for (const piece of H.pieces) C.parts.push({ h: H.h, b: H.b, n: H.n, col: H.col, r: piece.r, cut: piece.cut });
+      if (!C) next.set(key, (C = { cx, cy, sum: 0, n: 0, ter: 0, parts: [] }));
+      let g = 0;
+      if (ter) {
+        const lngH = (mx / GRID) * 360 - 180, latH = Math.atan(Math.sinh(Math.PI * (1 - (2 * my) / GRID))) / R;
+        g = elevAt(lngH, latH);
+        C.ter = (C.ter + Math.round(g) * 7) % 1000000007;
+      }
+      for (const piece of H.pieces) C.parts.push({ h: H.h, b: H.b, g, n: H.n, col: H.col, r: piece.r, cut: piece.cut });
       C.n++;
       C.sum = (C.sum + Math.round(Math.abs(H.area)) * 23 + H.n * 31 + (Math.round(H.x0 / Q) % 9973) * 7 + (Math.round(H.y0 / Q) % 9973) * 13 + (Math.round(H.x1 / Q) % 9973) * 17 + (Math.round(H.y1 / Q) % 9973) * 19) % 1000000007;
     }
     tileCells = next;
   }
   function syncTiles() {
-    const want = new Set();
+    const want = new Set(), ter = !!map.getTerrain();
     for (const [key, C] of tileCells) {
       want.add(key);
-      const ver = C.n + ":" + C.sum, c = cells.get(key);
+      const ver = C.n + ":" + C.sum + (ter ? ":t" + C.ter : ":f"), c = cells.get(key);
       if (c && c.ver === ver) continue;
       const X = (C.cx + 0.5) * CELL / GRID, Y = (C.cy + 0.5) * CELL / GRID, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * Y))) / R, lng = X * 360 - 180;
       const cell = { ver, job: 0, mesh: c?.mesh || null, ax: X * EARTH, ay: -Y * EARTH, cl: Math.cos(lat * R), born: 0 };
@@ -572,7 +591,9 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     if (was !== active) map.triggerRepaint();
   }
   const onTile = (e) => {
-    if ((e.sourceId !== "omt" && e.sourceId !== "landmarks-rest") || !e.tile) return;
+    if (e.sourceId !== "omt" && e.sourceId !== "landmarks-rest" && e.sourceId !== "topo-dem") return;
+    if (e.sourceId !== "topo-dem" && !e.tile) return;
+    if (e.sourceId === "topo-dem") epoch++;
     dirtyTiles = true;
     clearTimeout(tileTimer);
     tileTimer = setTimeout(sync, 260);
@@ -635,8 +656,8 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
           const ax = c.ax / EARTH, ay = -c.ay / EARTH;
           for (let i = 0; i < 16; i++) m64[i] = M[i];
           for (let i = 0; i < 4; i++) m64[12 + i] = M[i] * ax + M[4 + i] * ay + M[12 + i];
-          // (a cell wholly behind the camera: w, the depth along the view, below 0 for all of its 900 m round)
-          if (m64[15] + Math.hypot(m64[3], m64[7]) * (900 / (EARTH * c.cl)) < 0) continue;
+          // (a cell wholly behind the camera: w, the depth along the view, below 0 for all of its 900 m round & altitude)
+          if (m64[15] + Math.hypot(m64[3], m64[7]) * (900 / (EARTH * c.cl)) + Math.abs(m64[11]) * ((m.maxH || 120) / (EARTH * c.cl)) < 0) continue;
           // where the camera stands, from the view's own matrix (the point it maps to no place on the screen: x, y
           // and w all 0), in metres from the cell's anchor: the same in every projection and with any padding
           const a0 = m64[0], a1 = m64[4], a2 = m64[8], a3 = m64[12], b0 = m64[1], b1 = m64[5], b2 = m64[9], b3 = m64[13], c0 = m64[3], c1 = m64[7], c2 = m64[11], c3 = m64[15];
@@ -663,8 +684,9 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
           const side = (q, sx, sy) => { const p0 = Wr[0] + sx * X[0] + sy * Y[0], p1 = Wr[1] + sx * X[1] + sy * Y[1], p2 = Wr[2] + sx * X[2] + sy * Y[2]; return p0 * q.x + p1 * q.y + p2 * q.h * 0.5 + Wr[3] + sx * X[3] + sy * Y[3] + Math.hypot(p0, p1, p2) * (q.r + q.h * 0.5); };
           const seen = (q) => side(q, 0, 0) > 0 && side(q, 1, 0) > 0 && side(q, -1, 0) > 0 && side(q, 0, 1) > 0 && side(q, 0, -1) > 0;
           // (a small cell, as the tiles' houses make them: one call for each of its three, where any of it is in the view)
+          const cellAll = m.maxH > 120 ? { x: 0, y: 0, r: 1000, h: m.maxH } : ALL;
           if (m.n < 9000) {
-            if (!seen(ALL)) continue;
+            if (!seen(cellAll)) continue;
             if (P === wallP) { gl.bindVertexArray(m.wall); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m.n); drawn++; }
             else if (P === footP) { if (m.fn && fade >= 1 && far < 1100) { gl.bindVertexArray(m.foot); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m.fn); drawn++; } }
             else { const rn = ez * EARTH * c.cl > 9 ? m.rn : m.lowN; if (rn) { gl.bindVertexArray(m.rvao); gl.drawArrays(gl.TRIANGLES, 0, rn); drawn++; } }
@@ -672,7 +694,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
           }
           // (from street level piece by piece; from above the cell as a whole, where any of it is in the view)
           if (!near && P !== footP) {
-            if (!seen(ALL)) continue;
+            if (!seen(cellAll)) continue;
             // (all of its pieces in the view: one call; else only those that are)
             if (P === wallP) {
               let all = true;

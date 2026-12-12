@@ -966,7 +966,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     // the houses' facades are this look's own (not while flying along, while navigating with the houses lowered and
     // to save power: site/boden.mjs's then),
     // the houses changed (Vienna's model came or went, a landmark took a house's place), and what is drawn of them
-    get walls() { return state.on && fas.available && !state.fly && !low() && !lowered() && !map.getTerrain(); },
+    get walls() { return state.on && fas.available && !low(); },
     houses() { if (state.on) { if (lidsKeyed !== keyed()) restyle(); fas.changed(); onWalls(); } },
     get fassaden() { return fas.stats; },
     get lit() { return state.lit; },
