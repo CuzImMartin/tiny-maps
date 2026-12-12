@@ -1,0 +1,1036 @@
+{
+ "wave": "ca-latam",
+ "raw": {
+  "ca-ttc": {
+   "credit": "TTC / City of Toronto Open Data",
+   "licence": "Open Government Licence – Toronto",
+   "every": 30000,
+   "url": "https://gtfsrt.ttc.ca/vehicles/position?format=binary"
+  },
+  "ca-calgary": {
+   "credit": "The City of Calgary (Calgary Transit)",
+   "licence": "Open Government Licence – City of Calgary",
+   "every": 30000,
+   "url": "https://data.calgary.ca/download/am7c-qe3u/application%2Foctet-stream"
+  },
+  "ca-edmonton": {
+   "credit": "City of Edmonton (ETS)",
+   "licence": "City of Edmonton Open Data Terms of Use 2.1 (Open Government Licence – Edmonton)",
+   "every": 30000,
+   "url": "https://gtfs.edmonton.ca/TMGTFSRealTimeWebService/Vehicle/VehiclePositions.pb"
+  },
+  "ca-halifax": {
+   "credit": "Halifax Regional Municipality (Halifax Transit)",
+   "licence": "Open Government Licence – Halifax",
+   "every": 30000,
+   "url": "https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb"
+  },
+  "ca-hamilton-hsr": {
+   "credit": "City of Hamilton (HSR)",
+   "licence": "City of Hamilton Open Data Licence",
+   "every": 30000,
+   "url": "https://opendata.hamilton.ca/GTFS-RT/GTFS_VehiclePositions.pb"
+  },
+  "ca-durham": {
+   "credit": "Regional Municipality of Durham (DRT)",
+   "licence": "Regional Municipality of Durham Open Data Licence",
+   "every": 30000,
+   "url": "https://drtonline.durhamregiontransit.com/gtfsrealtime/VehiclePositions"
+  },
+  "ca-grt": {
+   "credit": "Region of Waterloo (Grand River Transit)",
+   "licence": "Region of Waterloo Open Data Licence",
+   "every": 30000,
+   "url": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/vehiclepositions/1"
+  },
+  "ca-kingston": {
+   "credit": "City of Kingston (Kingston Transit)",
+   "licence": "City of Kingston Open Data Licence 1.0",
+   "every": 30000,
+   "url": "https://api.cityofkingston.ca/gtfs-realtime/vehicleupdates.pb"
+  },
+  "ca-brampton": {
+   "credit": "City of Brampton (Brampton Transit)",
+   "licence": "CC BY (City of Brampton Open Data)",
+   "every": 30000,
+   "url": "https://gtfs-rt-merge.prod.bt-cadavl.com/BramptonTransit/GTFS/merged_VehiclePosition.pb"
+  },
+  "ca-bct": {
+   "credit": "BC Transit",
+   "licence": "BC Transit Open Data Terms of Use",
+   "every": 30000,
+   "url": "https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=48,47,46,41,13,44,22,45,10,15,12,43,18,20"
+  }
+ },
+ "cities": {
+  "toronto": {
+   "name": "Toronto",
+   "tz": "America/Toronto",
+   "page": "world",
+   "start": [
+    -79.3832,
+    43.6532
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -79.64,
+     43.58
+    ],
+    [
+     -79.11,
+     43.86
+    ]
+   ],
+   "gtfs": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/bd4809dd-e289-4de8-bbde-c5c00dafbf4f/resource/28514055-d011-4ed7-8bb0-97961dfe2b66/download/SurfaceGTFS.zip",
+   "modes": [
+    0,
+    3
+   ],
+   "licence": "Open Government Licence – Toronto",
+   "licenceUrl": "https://open.toronto.ca/open-data-licence/",
+   "credit": "Contains information licensed under the Open Government Licence – Toronto (TTC)",
+   "creditUrl": "https://open.toronto.ca/dataset/surface-routes-and-schedules-for-bustime/",
+   "colours": {
+    "bus": "#DA251D",
+    "tram": "#DA251D"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-ttc",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Toronto as a 3D map with a video game look: the TTC's streetcars and buses move where they really are, live from Toronto's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "TTC"
+  },
+  "calgary": {
+   "name": "Calgary",
+   "tz": "America/Edmonton",
+   "page": "world",
+   "start": [
+    -114.0719,
+    51.0447
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -114.27,
+     50.86
+    ],
+    [
+     -113.89,
+     51.2
+    ]
+   ],
+   "gtfs": "https://data.calgary.ca/download/npk7-z3bj/application%2Fzip",
+   "modes": [
+    0,
+    3
+   ],
+   "licence": "Open Government Licence – City of Calgary",
+   "licenceUrl": "https://data.calgary.ca/stories/s/Open-Calgary-Terms-of-Use/u45n-7awa/",
+   "credit": "Contains information licensed under the Open Government Licence – City of Calgary (Calgary Transit)",
+   "creditUrl": "https://data.calgary.ca/Transportation-Transit/Calgary-Transit-Realtime-Vehicle-Positions-GTFS-RT/am7c-qe3u",
+   "colours": {
+    "bus": "#C8102E",
+    "tram": "#C8102E"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-calgary",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Calgary as a 3D map with a video game look: Calgary Transit's CTrain and buses move where they really are, live from the City of Calgary's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Calgary Transit"
+  },
+  "edmonton": {
+   "name": "Edmonton",
+   "tz": "America/Edmonton",
+   "page": "world",
+   "start": [
+    -113.4938,
+    53.5461
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -113.72,
+     53.39
+    ],
+    [
+     -113.26,
+     53.67
+    ]
+   ],
+   "gtfs": "https://gtfs.edmonton.ca/TMGTFSRealTimeWebService/GTFS/GTFS.zip",
+   "modes": [
+    0,
+    3
+   ],
+   "licence": "City of Edmonton Open Data Terms of Use 2.1 (Open Government Licence – Edmonton)",
+   "licenceUrl": "https://www.edmonton.ca/sites/default/files/public-files/documents/Web-version2.1-OpenDataAgreement.pdf",
+   "credit": "City of Edmonton (Edmonton Transit Service), City of Edmonton Open Data Terms of Use",
+   "creditUrl": "https://data.edmonton.ca/Transit/Real-Time-Vehicle-Position-GTFS-PB-File-/uyt2-vrrn",
+   "colours": {
+    "bus": "#0D4BA0",
+    "tram": "#0D4BA0"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-edmonton",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Edmonton as a 3D map with a video game look: ETS's LRT and buses move where they really are, live from the City of Edmonton's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "ETS"
+  },
+  "halifax": {
+   "name": "Halifax",
+   "tz": "America/Halifax",
+   "page": "world",
+   "start": [
+    -63.5752,
+    44.6488
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -63.72,
+     44.59
+    ],
+    [
+     -63.47,
+     44.76
+    ]
+   ],
+   "gtfs": "https://gtfs.halifax.ca/static/google_transit.zip",
+   "modes": [
+    3
+   ],
+   "licence": "Open Government Licence – Halifax",
+   "licenceUrl": "https://data-hrm.hub.arcgis.com/pages/open-data-licence",
+   "credit": "Contains information licenced under the Open Government Licence – Halifax (Halifax Transit)",
+   "creditUrl": "https://data-hrm.hub.arcgis.com/",
+   "colours": {
+    "bus": "#00539F"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-halifax",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Halifax as a 3D map with a video game look: Halifax Transit's buses move where they really are, live from Halifax's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Halifax Transit",
+   "sourceIcon": "bus"
+  },
+  "hamilton-on": {
+   "name": "Hamilton",
+   "tz": "America/Toronto",
+   "page": "world",
+   "start": [
+    -79.8689,
+    43.2565
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -80.02,
+     43.18
+    ],
+    [
+     -79.7,
+     43.32
+    ]
+   ],
+   "gtfs": "https://opendata.hamilton.ca/GTFS-Static/google_transit.zip",
+   "modes": [
+    3
+   ],
+   "licence": "City of Hamilton Open Data Licence",
+   "licenceUrl": "https://www.hamilton.ca/city-council/data-maps/open-data/open-data-licence-terms-and-conditions",
+   "credit": "Contains public sector Data made available under the City of Hamilton’s Open Data Licence (HSR)",
+   "creditUrl": "https://open.hamilton.ca/",
+   "colours": {
+    "bus": "#FFC20E"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-hamilton-hsr",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Hamilton, Ontario as a 3D map with a video game look: HSR's buses move where they really are, live from the City of Hamilton's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "HSR",
+   "sourceIcon": "bus"
+  },
+  "durham-region": {
+   "name": "Durham Region",
+   "tz": "America/Toronto",
+   "page": "world",
+   "start": [
+    -78.8658,
+    43.8971
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -79.2,
+     43.8
+    ],
+    [
+     -78.75,
+     43.99
+    ]
+   ],
+   "gtfs": "https://maps.durham.ca/OpenDataGTFS/GTFS_Durham_TXT.zip",
+   "modes": [
+    3
+   ],
+   "licence": "Regional Municipality of Durham Open Data Licence",
+   "licenceUrl": "https://www.durham.ca/regional-government/access-to-information/open-data/",
+   "credit": "Contains public sector information made available under The Regional Municipality of Durham's Open Data Licence (Durham Region Transit)",
+   "creditUrl": "https://opendata.durham.ca/",
+   "colours": {
+    "bus": "#00704A"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-durham",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Durham Region (Oshawa, Whitby, Ajax, Pickering) as a 3D map with a video game look: Durham Region Transit's buses move where they really are, live from Durham Region's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Durham Region Transit",
+   "sourceIcon": "bus"
+  },
+  "waterloo": {
+   "name": "Kitchener-Waterloo",
+   "tz": "America/Toronto",
+   "page": "world",
+   "start": [
+    -80.4925,
+    43.4516
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -80.6,
+     43.34
+    ],
+    [
+     -80.28,
+     43.52
+    ]
+   ],
+   "gtfs": "https://webapps.regionofwaterloo.ca/api/grt-routes/api/staticfeeds/1",
+   "modes": [
+    3
+   ],
+   "licence": "Region of Waterloo Open Data Licence",
+   "licenceUrl": "https://regionofwaterloo-018-ca.govstack.com/government-and-council/transparency-and-accountability/open-data/",
+   "credit": "Contains information provided by the Regional Municipality of Waterloo under licence (Grand River Transit)",
+   "creditUrl": "https://www.grt.ca/about-grt/open-data/",
+   "colours": {
+    "bus": "#0079C1"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-grt",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Kitchener, Waterloo and Cambridge as a 3D map with a video game look: Grand River Transit's buses move where they really are, live from the Region of Waterloo's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Grand River Transit",
+   "sourceIcon": "bus"
+  },
+  "kingston-on": {
+   "name": "Kingston",
+   "tz": "America/Toronto",
+   "page": "world",
+   "start": [
+    -76.486,
+    44.2312
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -76.67,
+     44.21
+    ],
+    [
+     -76.43,
+     44.29
+    ]
+   ],
+   "gtfs": "https://api.cityofkingston.ca/gtfs/gtfs.zip",
+   "modes": [
+    3
+   ],
+   "licence": "City of Kingston Open Data Licence 1.0",
+   "licenceUrl": "https://www.cityofkingston.ca/media/wtpgpkb0/gis_license_opendata.pdf",
+   "credit": "Contains information licensed under the Open Data Licence – City of Kingston (Kingston Transit)",
+   "creditUrl": "https://opendatakingston.cityofkingston.ca/",
+   "colours": {
+    "bus": "#005DAA"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-kingston",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Kingston, Ontario as a 3D map with a video game look: Kingston Transit's buses move where they really are, live from the City of Kingston's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Kingston Transit",
+   "sourceIcon": "bus"
+  },
+  "brampton": {
+   "name": "Brampton",
+   "tz": "America/Toronto",
+   "page": "world",
+   "start": [
+    -79.7624,
+    43.6856
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -79.86,
+     43.62
+    ],
+    [
+     -79.62,
+     43.81
+    ]
+   ],
+   "gtfs": "https://www.arcgis.com/sharing/rest/content/items/a355aabd5a8c490186bdce559c9c75fb/data",
+   "modes": [
+    3
+   ],
+   "licence": "CC BY (City of Brampton Open Data)",
+   "licenceUrl": "https://geohub.brampton.ca/pages/brampton-transit",
+   "credit": "City of Brampton (Brampton Transit), CC BY",
+   "creditUrl": "https://geohub.brampton.ca/pages/brampton-transit",
+   "colours": {
+    "bus": "#1B3E94"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-brampton",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Brampton as a 3D map with a video game look: Brampton Transit's and Züm's buses move where they really are, live from the City of Brampton's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "Brampton Transit",
+   "sourceIcon": "bus"
+  },
+  "victoria-bc": {
+   "name": "Victoria",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -123.3656,
+    48.4284
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -123.56,
+     48.38
+    ],
+    [
+     -123.27,
+     48.7
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=48",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Victoria, British Columbia as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "kelowna": {
+   "name": "Kelowna",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -119.496,
+    49.888
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -119.66,
+     49.8
+    ],
+    [
+     -119.36,
+     49.96
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=47",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Kelowna as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "kamloops": {
+   "name": "Kamloops",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -120.3273,
+    50.6745
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -120.45,
+     50.63
+    ],
+    [
+     -120.13,
+     50.8
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=46",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Kamloops as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "nanaimo": {
+   "name": "Nanaimo",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -123.9401,
+    49.1659
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -124.1,
+     49.1
+    ],
+    [
+     -123.88,
+     49.27
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=41",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Nanaimo as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "abbotsford": {
+   "name": "Abbotsford",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -122.3045,
+    49.0504
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -122.42,
+     49.0
+    ],
+    [
+     -122.2,
+     49.16
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=13",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Abbotsford and Mission as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "whistler": {
+   "name": "Whistler",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -122.9574,
+    50.1163
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -123.06,
+     50.06
+    ],
+    [
+     -122.9,
+     50.17
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=44",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Whistler as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "prince-george": {
+   "name": "Prince George",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -122.7497,
+    53.9171
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -122.9,
+     53.83
+    ],
+    [
+     -122.65,
+     54.03
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=22",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Prince George as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "comox-valley": {
+   "name": "Comox Valley",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -124.9936,
+    49.6841
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -125.14,
+     49.52
+    ],
+    [
+     -124.86,
+     49.86
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=45",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Courtenay, Comox and the Comox Valley as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "cowichan-valley": {
+   "name": "Cowichan Valley",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -123.7079,
+    48.7787
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -124.07,
+     48.6
+    ],
+    [
+     -123.5,
+     49.0
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=10",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Duncan and the Cowichan Valley as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "penticton": {
+   "name": "Penticton",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -119.5937,
+    49.4991
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -119.83,
+     49.03
+    ],
+    [
+     -119.48,
+     49.78
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=15",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Penticton and the South Okanagan as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "campbell-river": {
+   "name": "Campbell River",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -125.2733,
+    50.0244
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -125.3,
+     49.9
+    ],
+    [
+     -125.17,
+     50.07
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=12",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Campbell River as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "squamish": {
+   "name": "Squamish",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -123.1558,
+    49.7016
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -123.18,
+     49.68
+    ],
+    [
+     -123.09,
+     49.79
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=43",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Squamish as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "sunshine-coast": {
+   "name": "Sunshine Coast",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -123.7545,
+    49.4742
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -123.93,
+     49.38
+    ],
+    [
+     -123.46,
+     49.52
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=18",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Sechelt, Gibsons and the Sunshine Coast as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  },
+  "nelson-bc": {
+   "name": "Nelson",
+   "tz": "America/Vancouver",
+   "page": "world",
+   "start": [
+    -117.2948,
+    49.4928
+   ],
+   "zoom": 15.4,
+   "bounds": [
+    [
+     -117.83,
+     49.06
+    ],
+    [
+     -116.9,
+     50.1
+    ]
+   ],
+   "gtfs": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=20",
+   "modes": [
+    3
+   ],
+   "licence": "BC Transit Open Data Terms of Use",
+   "licenceUrl": "https://www.bctransit.com/open-data/terms-of-use/",
+   "credit": "Data source: BC Transit (Open Data Terms of Use)",
+   "creditUrl": "https://www.bctransit.com/open-data/",
+   "colours": {
+    "bus": "#0B8A4B"
+   },
+   "rt": {
+    "kind": "gtfsrt",
+    "via": "relay",
+    "relay": "/raw/ca-bct",
+    "every": 30,
+    "fresh": 15
+   },
+   "deps": true,
+   "desc": "Nelson, Castlegar, Trail and the West Kootenay as a 3D map with a video game look: BC Transit's buses move where they really are, live from BC Transit's open data. Places, routes and the whole world around it. A map from OpenStreetMap.",
+   "source": "BC Transit",
+   "sourceIcon": "bus"
+  }
+ }
+}
