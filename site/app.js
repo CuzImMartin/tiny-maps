@@ -7590,8 +7590,16 @@ function flyQuiet(on) {
   // (and the map's own limits, Austria's box and the least zoom of a city page, lifted while flying along: a long
   // flight leaves them, and far out the whole route is the point; put back after)
   try {
-    if (on) { flyQuiet.lim = { b: map.getMaxBounds(), z: map.getMinZoom() }; map.setMaxBounds(null); map.setMinZoom(1.2); air?.setMinZoom?.(1); }
-    else if (flyQuiet.lim) { const l = flyQuiet.lim; flyQuiet.lim = null; air?.setMinZoom?.(null); map.setMinZoom(l.z); if (l.b) map.setMaxBounds(l.b); }
+    if (on) {
+      flyQuiet.lim = { b: map.getMaxBounds(), z: map.getMinZoom(), c: map.cancelPendingTileRequestsWhileZooming };
+      map.setMaxBounds(null); map.setMinZoom(1.2); air?.setMinZoom?.(1);
+      // flyStep calls jumpTo with tiny continuous zoom deltas every frame; never abort in-flight fallback tiles while flying
+      map.cancelPendingTileRequestsWhileZooming = false;
+    } else if (flyQuiet.lim) {
+      const l = flyQuiet.lim; flyQuiet.lim = null;
+      air?.setMinZoom?.(null); map.setMinZoom(l.z); if (l.b) map.setMaxBounds(l.b);
+      if (l.c !== undefined) map.cancelPendingTileRequestsWhileZooming = l.c;
+    }
   } catch { /* as before */ }
   if (on) {
     wrap(true); map.on("sourcedata", flyQuiet.more = () => { if (flying) wrap(false); });
@@ -7663,13 +7671,34 @@ function flyFar(h) {
   try {
     const s = map._camera?._store, cam = s?.getState?.()?.camera, v = cam?.view;
     if (!v || !("nearFarZOverride" in v)) return;
-    let o = null;
+    let o = null, fogBad = false;
     // (the world page's globe only once it is drawn flat, as it is this close: while it is round the field also feeds the
     // globe's camera, in units of its own)
     if (h != null && (cam.projection === "mercator" || cam.projectionTransition === 0)) {
       const R = Math.PI / 180, p = v.pitchInRadians ?? map.getPitch() * R, ppm = (v.tileSize * 2 ** v.zoom) / (40075016.686 * Math.cos(v.center.lat * R));
       const X = Math.min(178 * Math.max(h, 200) + 700, real?.far ?? Infinity), nearZ = v.height / 50, farZ = (X * Math.sin(p) + h * Math.cos(p)) * ppm;
-      if (Number.isFinite(farZ) && Number.isFinite(nearZ)) o = { nearZ, farZ: Math.max(nearZ * 4, farZ) };
+      if (Number.isFinite(farZ) && Number.isFinite(nearZ)) {
+        o = { nearZ, farZ: Math.max(nearZ * 4, farZ) };
+        // MapLibre's terrain fog pass builds fogMatrix with near = camDist + elevation * ppm / cos(min(pitch, 89.25°)).
+        // Whenever fogNear >= farZ (looking up toward/past the horizon, or flying high while real.far caps farZ at 45–70 km),
+        // perspective(near, far) inverts Z and paints 100% opaque fog-color over the whole ground (plus a black horizon line).
+        // Switch terrain fog off immediately (duration: 0) before fogNear reaches farZ, with hysteresis so it never flickers.
+        const fovRad = v.fovInRadians ?? ((map.getVerticalFieldOfView?.() || 62) * R);
+        const camDist = v.cameraToCenterDistance ?? (0.5 * v.height / Math.tan(fovRad / 2));
+        const fogNear = Math.max(camDist / 2, camDist + Math.max(0, v.elevation || 0) * ppm / Math.cos(Math.min(p, 89.25 * R)));
+        const ratio = fogNear / o.farZ;
+        fogBad = flyFar.fogOff ? ratio >= 0.80 : ratio >= 0.86;
+      }
+    }
+    if (real?.on) {
+      flyFar.fogOff = fogBad;
+      real.cockpitFog(!fogBad);
+    } else if (fogBad !== !!flyFar.fogOff) {
+      flyFar.fogOff = fogBad;
+      if (flying?.view === "cockpit" && map.getSky) {
+        const sky = map.getSky();
+        if (sky) map.setSky({ ...sky, "fog-ground-blend": fogBad ? 1 : 0.9, "fog-ground-blend-transition": { duration: 0 } });
+      }
     }
     const w = v.nearFarZOverride;
     if (o ? w && w.nearZ === o.nearZ && Math.abs(w.farZ - o.farZ) <= o.farZ * 1e-6 : !w) return;

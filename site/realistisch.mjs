@@ -615,7 +615,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
   const clip = world && border && src.clipProtocol?.(addProtocol);
   const AT_TILES = clip ? src.region("at", src.BASEMAP, border) : src.BASEMAP;
   const low = () => tier() === "eco" || cool();
-  const state = { on: false, fly: false, view: null, cool, sun: { el: 45, az: 180 }, hour: hourOf(45), lit: 1, trees: 0, terrain: false, lift: 0 };
+  const state = { on: false, fly: false, view: null, cool, sun: { el: 45, az: 180 }, hour: hourOf(45), lit: 1, trees: 0, terrain: false, lift: 0, fogOff: false };
   const trees = makeTrees(map, { tier: () => (low() ? "eco" : tier()), state });
   // the roofs wear the photo from above (see makeRoofs): not in the cab or beside a vehicle, not while flying along,
   // not to save power, and only where sharp orthophotos exist (Austria); outside Austria use crisp tile/slate roofs
@@ -761,6 +761,13 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
      middle; looked at once a minute and when the look or the view changes. On the world map seen from above the
      globe keeps its own sky */
   let dayKey = "", nightGeoAt = 0;
+  const applySky = () => {
+    const h = state.hour, near = state.view === "ego" || state.view === "side";
+    map.setSky?.({ "sky-color": hex(h.sky), "horizon-color": hex(h.horizon), "fog-color": hex(h.fog), "sky-horizon-blend": 0.72, "horizon-fog-blend": 0.82,
+      "fog-ground-blend": near ? 0.82 : state.fly ? (state.fogOff ? 1 : 0.9) : 0.62,
+      "fog-ground-blend-transition": { duration: 0 },
+      "atmosphere-blend": near ? 0.25 : 0.42 });
+  };
   function daylight(force = false) {
     if (!state.on) return;
     const c = map.getCenter(), z = map.getZoom();
@@ -774,17 +781,15 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     const h = (state.hour = globeView ? hourOf(35) : hourOf(state.sun.el));
     const dk = globeView
       ? `globe|${keyed() ? 1 : 0}|${Math.floor(sunDate.getTime() / 60000)}`
-      : `${Math.round(state.sun.el * 2)}|${Math.round(state.sun.az)}|${state.view || ""}|${state.fly || ""}|${keyed() ? 1 : 0}|${z > 9 ? 1 : 0}`;
+      : `${Math.round(state.sun.el * 2)}|${Math.round(state.sun.az)}|${state.view || ""}|${state.fly || ""}|${state.fogOff ? 1 : 0}|${keyed() ? 1 : 0}|${z > 9 ? 1 : 0}`;
     if (!force && dk === dayKey) return;
     dayKey = dk;
     // (the drawn streets, facades and walls follow in steps of 15 %: each step is drawn once, see boden.mjs palOf)
     const lit = Math.min(1, Math.max(0.25, Math.round((h.bright - 0.25) / 0.15) * 0.15 + 0.25));
     if (lit !== state.lit) { state.lit = +lit.toFixed(2); restyle(); onLight(state.lit); }
     else styleChurches(false);
-    const near = state.view === "ego" || state.view === "side";
     if (!world || state.view || state.fly || z > 9) {
-      map.setSky?.({ "sky-color": hex(h.sky), "horizon-color": hex(h.horizon), "fog-color": hex(h.fog), "sky-horizon-blend": 0.72, "horizon-fog-blend": 0.82,
-        "fog-ground-blend": near ? 0.82 : state.fly ? 0.9 : 0.62, "atmosphere-blend": near ? 0.25 : 0.42 });
+      applySky();
     } else {
       // Subtle physical Rayleigh atmosphere aligned to the real astronomical sun via globeSunPos(sunDate)
       map.setSky?.({ "sky-color": "#040814", "horizon-color": "#26598E", "fog-color": "#1E4B7A", "horizon-fog-blend": 0.45, "sky-horizon-blend": 0.88,
@@ -880,15 +885,16 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     const single = !!state.fly || low();
     const z = map.getZoom(), b = map.getBounds(), over = (r) => b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3];
     const inside = (r) => b.getWest() >= r[0] && b.getEast() <= r[2] && b.getSouth() >= r[1] && b.getNorth() <= r[3];
-    // Avoid fetching hidden lower-resolution raster layers once completely covered by a higher-res layer (cuts Vienna tile traffic in half!)
-    const wienOpaque = !single && z >= WIEN_FROM + 0.9 && inside(WB);
-    const atOpaque = z >= 9.7 && inside(AT);
-    if (world) vis("real-s2", atOpaque ? "none" : "visible");
+    // Avoid fetching hidden lower-resolution raster layers once completely covered by Vienna's orthophoto.
+    // Never hide real-s2 using the rectangular AT bbox: basemap.at is clipped to Austria's real polygon, so border
+    // cities (Bratislava, Hungary, Czechia, Bavaria, South Tyrol, Slovenia) and high-pitch cockpit views need S2 underneath.
+    const wienOpaque = !single && !state.view && map.getPitch() <= 65 && z >= WIEN_FROM + 0.9 && inside([16.21, 48.13, 16.53, 48.29]);
+    if (world) vis("real-s2", "visible");
     vis("real-ortho", single || wienOpaque ? "none" : "visible"); vis("real-ortho-wien", single ? "none" : "visible");
     // keep coarser photo layers underneath as seamless fallbacks so loading high-zoom tiles never exposes green gaps
     range("real-ortho-far", 7.9, single ? 24 : NEAR + 1.5);
     if (!single && !wienOpaque) range("real-ortho", NEAR, 24);
-    tell({ at: !world || (z >= 7.9 && over(AT)), wien: !single && z >= WIEN_FROM && over(WB), s2: world && !atOpaque && (!!state.fly || z >= 5.5), bm: world && !state.fly && z < 7.2, nat: [],
+    tell({ at: !world || (z >= 7.9 && over(AT)), wien: !single && z >= WIEN_FROM && over(WB), s2: world && (!!state.fly || z >= 5.5), bm: world && !state.fly && z < 7.2, nat: [],
       dem: state.terrain });
     if (lidsKeyed !== keyed()) restyle();
     else syncHouses();
@@ -947,6 +953,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     clearInterval(timer); timer = 0;
     map.off("styledata", onStyle); map.off("moveend", onMove); map.off("moveend", onDayMove); map.off("sourcedata", onTile);
     if (state.terrain) { try { map.setTerrain(null); } catch { /* gone already */ } state.terrain = false; state.lift = 0; }
+    state.fogOff = false;
     lidsKeyed = null;
     for (const id of ["real-night0", "real-night-6", "real-night-12", "real-night-18", "real-fassaden", "real-trees", "real-roof", "real-grab", "real-aussen", "real-ortho-wien", "real-ortho", "real-ortho-far", "real-s2", "real-bm", ...Object.keys(HOUSES).map(capOf)]) if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource("real-dem")) map.removeSource("real-dem");
@@ -974,7 +981,8 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     // which view the camera is in: "ego" (a driver's cab or the vehicle's front), "side", or none; and whether it
     // flies along with an aircraft (false, "chase", "cockpit"): the sky's haze, the photos' layers and the terrain follow
     view(v) { v = v || null; if (v === state.view) return; state.view = v; if (state.on) { if (lidsKeyed !== keyed()) restyle(); daylight(); fas.sync(); map.triggerRepaint(); } },
-    fly(v) { v = v || false; if (v === state.fly) return; const was = !!state.fly; state.fly = v; if (state.on) { if (was !== !!v) { restyle(); terrain(); onWalls(); } onMove(); daylight(); fas.sync(); map.triggerRepaint(); } },
+    fly(v) { v = v || false; if (v === state.fly) return; const was = !!state.fly; state.fly = v; if (!v) state.fogOff = false; if (state.on) { if (was !== !!v) { restyle(); terrain(); onWalls(); } onMove(); daylight(); fas.sync(); map.triggerRepaint(); } },
+    cockpitFog(on) { const off = !on; if (off === state.fogOff) return; state.fogOff = off; if (state.on && state.fly) applySky(); },
     // how many metres the camera and the aircraft are lifted by while the terrain is on (0 otherwise): the land's height
     // under the aircraft, followed at once on the ground and eased higher up (h: its height over the ground, dt: seconds)
     flyLift(lng, lat, h, dt) {
@@ -990,9 +998,10 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
       return state.lift;
     },
     get lift() { return state.terrain ? state.lift : 0; },
-    // how far out the land is drawn from a cockpit while it has its height, metres: the haze has closed the view by
-    // then, and every tile out to the horizon is a mesh and a picture of its own to draw (at cruise 70 of them)
-    get far() { return state.terrain ? (low() ? 45000 : 70000) : Infinity; },
+    // how far out the land is drawn from a cockpit while it has its height: follow flyFar's height-scaled horizon
+    // reach (178 * h + 700 m; capped slightly tighter in eco/cool) so high-altitude cruise never leaves a dark band
+    // between the clipped terrain edge and the sky horizon (at cruise ckTileZoom already coarsens distant tiles to z5–z7)
+    get far() { return state.terrain && low() ? 120000 : Infinity; },
     get terrain() { return state.terrain; },
     get trees() { return state.trees; },
     // the streets' and facades' palette at this hour (site/boden.mjs: "real", or "real@0.55" toward the night)
