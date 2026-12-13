@@ -12,6 +12,9 @@ What the apps do, as the code has it (docs/apps.md):
     Google Takeout address lookups. The server asks the open upstream services for everyone together, never passing on
     the user's IP address; it keeps no logs of IP addresses, search text or coordinates (only an in-memory daily keyed
     hash for rate limiting).
+    ASFINAG traffic reports and the optional webcam layer also go through `api.nenaj.at`. For a picture the app
+    sends the camera's id every 30 seconds while its card is visible. The relay can reuse a picture in memory for
+    20 seconds. The phone never asks ASFINAG directly, even if the relay is down.
   - `air.nenaj.at` (aircraft), `rail.nenaj.at` (real-time European trains, and transit in Oslo, London, Zagreb and
     Krefeld), `charge.nenaj.at` (charging station status in Austria).
   - `maps.nenaj.at`: signed over-the-air updates of the bundled web pages/data (checked on open, at most every 3 min),

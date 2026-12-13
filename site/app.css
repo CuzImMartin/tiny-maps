@@ -467,6 +467,17 @@ html.hunted .radar { animation: siren 1s steps(1) infinite; }
 .station-photo figcaption { position: relative; padding: 21px 14px 7px; color: #fff; background: linear-gradient(transparent, rgb(5 8 13 / .76) 20px, rgb(5 8 13 / .88)); font: 500 13px/1.3 var(--font-ui); letter-spacing: .02em; overflow-wrap: anywhere; pointer-events: none; }
 .station-photo figcaption a { color: inherit; text-underline-offset: 2px; text-decoration-color: rgb(255 255 255 / .6); pointer-events: auto; }
 .station-photo figcaption a:hover { text-decoration-color: currentColor; }
+/* All of a traffic camera's picture, including the lettering along its edges. */
+.webcam-photo { display: flex; flex-direction: column; min-height: 0; margin: -14px -14px 10px; }
+.webcam-photo > div { position: relative; display: grid; place-items: center; min-height: 0; height: min(255px, 33vh); background: #0a121e; font: 600 16px/1.2 var(--font-ui); color: #b7c5d7; }
+/* ASFINAG's transparent outage notice needs a light background. */
+.webcam-photo img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.webcam-photo img.png { background: #f5f6f8; }
+.webcam-photo figcaption { display: flex; flex: none; justify-content: space-between; gap: 6px; padding: 6px 14px; color: var(--dim); background: rgb(0 0 0 / .15); font: 600 13px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
+.webcam-ways { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.webcam-ways button { flex: 1 1 40%; min-height: 40px; padding: 6px; color: var(--fg); border: 1px solid var(--hud-line); background: rgb(255 255 255 / .06); font: 600 16px/1.15 var(--font-ui); cursor: pointer; overflow-wrap: anywhere; }
+.webcam-ways button:hover { background: rgb(255 255 255 / .12); }
+.webcam-ways button[aria-pressed="true"] { border-color: var(--hot); background: color-mix(in srgb, var(--hot) 16%, transparent); }
 .card-lines { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-width: 100%; }
 .line { flex: none; white-space: nowrap; min-width: 30px; padding: 3px 6px; color: #fff; font: 700 15px/1 var(--font-ui); letter-spacing: .04em; text-align: center; }
 .card-status { margin: 10px 0 0; font: 700 16px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
@@ -918,6 +929,7 @@ body.taking .trip { display: none !important; }
 /* Ebenen-Popover (Satellit, Gelaende, 3D-Berge, Live-Overlays) & Favoriten-Ordner */
 .layers-pop { position: absolute; right: calc(var(--edge-r) + 52px); top: calc(var(--top) + 46px); z-index: 8; width: 276px; padding: 12px; background: var(--hud-solid); border: 1px solid var(--hud-line); box-shadow: 0 14px 36px rgb(5 8 13 / .55); display: flex; flex-direction: column; gap: 10px; color: var(--fg); }
 .layers-pop[hidden] { display: none; }
+.layers-pop { max-height: calc(100% - var(--top) - var(--foot-b) - 80px); overflow-y: auto; }
 .lp-head { display: flex; align-items: center; justify-content: space-between; font: 700 12px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 .lp-all { border: 0; background: none; color: #FF85B8; font: 700 12px/1 var(--font-ui); letter-spacing: .07em; text-transform: uppercase; cursor: pointer; padding: 2px 0; }
 .lp-all:hover { text-decoration: underline; }
@@ -1039,10 +1051,13 @@ noscript .notice { z-index: 9; }
      where the phone has a home bar the room that bar needs, not both added up) */
   .card.peek { max-height: calc(var(--peek, 82px) + max(16px, env(safe-area-inset-bottom, 0px) - 6px)); overflow: hidden; }
   .card.peek > :not(.card-head) { visibility: hidden; }
-  .card.peek .station-photo { display: none; }
-  .station-photo { margin-top: -22px; }
+  .card.peek :is(.station-photo, .webcam-photo) { display: none; }
+  .station-photo, .webcam-photo { margin-top: -22px; }
+  .webcam-photo > div { height: min(75vw, 33vh); }
+  .card:not(.expanded):has(.webcam-ways > :nth-child(5)) .webcam-photo > div { height: 28vh; }
+  .card[data-kind="webcam"]:not(.peek) { padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
   body:is([data-text="l"], [data-text="xl"]) .card:not(.expanded) .station-photo { min-height: clamp(52px, 11vh, 158px); }
-  .card:has(> .station-photo):not(.peek)::before { position: relative; z-index: 1; background: #fff; box-shadow: 0 1px 4px rgb(5 8 13 / .65); pointer-events: none; }
+  .card:has(> .station-photo, > .webcam-photo):not(.peek)::before { position: relative; z-index: 1; background: #fff; box-shadow: 0 1px 4px rgb(5 8 13 / .65); pointer-events: none; }
   .card.is-livery .card-head { margin: 0 -14px; }
   /* an aircraft's sheet: the band with the grip in the airline's colour too (it was the sheet's dark above the head) */
   .card.is-livery { padding-top: 0; }
@@ -1142,6 +1157,7 @@ noscript .notice { z-index: 9; }
   /* A small phone on its side with larger text: keep the buttons beside the name and room for the departures. */
   body:is([data-text="l"], [data-text="xl"]) .card:has(> .station-photo) { width: min(390px, calc(100% - 60px)); }
   .station-photo { margin-bottom: 6px; }
+  .webcam-photo > div { height: 43vh; }
   .nav-top { top: 6px; }
   .nav-turn { width: 70px; } .nav-turn svg { width: 34px; height: 34px; } .nav-turn span { font-size: 20px; }
   .nav-street { font-size: 20px; }

@@ -36,6 +36,7 @@
 //   API_TRUST_PROXY=1        behind the Cloudflare Tunnel: the visitor's address from CF-Connecting-IP
 //   API_PER_SEC=10, API_PER_MIN=300
 //   API_CACHE_MB=128, API_CACHE_DIR=/var/lib/api-relay (optional), API_DISK_MB=256
+//   ASFINAG_WEBCAMS=<file>   the authorised cameras and their private picture addresses, read once on start
 //   LIVE_EVERY=120, LIVE_FRESH=25   the pace of the live readings told to every open map (worker.js paced())
 //   API_UPSTREAM_OVERRIDE=host=http://127.0.0.1:9999,...   tests only: a service asked at another address
 //   GEOCODER_URL=http://127.0.0.1:8789   our own address search (Tachyon, docs/geocoder.md): every Photon search
@@ -81,11 +82,13 @@ export const SERVICES = {
   "gis.lfrz.gv.at": { gap: 1000, conc: 1, wait: 8000 },
   "openholidaysapi.org": { gap: 1000, conc: 1, wait: 8000 },
   "content.asfinag.at": { gap: 400, conc: 2, wait: 12000 },
+  "webcamsservice.asfinag.at": { gap: 250, conc: 3, wait: 1500 },
+  "webcams2.asfinag.at": { gap: 250, conc: 3, wait: 1500 },
   "prod.cuzimmartin.dev": { gap: 60, conc: 6, wait: 4000 },
 };
 // a request the cap turns away: worker.js tells it from a service that does not answer by .busy
 const busyError = (host) => Object.assign(new TypeError(`${host} busy`), { busy: true });
-const INTERFACES = new Set(["departures", "trip", "route", "geocode", "reverse", "stoerungen", "raeder", "baustellen", "verkehr", "fahrzeug", "live", "live2", "warnungen", "warnungen-welt", "pegel", "feiertage", "gtfs"]);
+const INTERFACES = new Set(["departures", "trip", "route", "geocode", "reverse", "stoerungen", "raeder", "baustellen", "verkehr", "webcams", "webcam", "fahrzeug", "live", "live2", "warnungen", "warnungen-welt", "pegel", "feiertage", "gtfs"]);
 const DEFAULT_ORIGINS = "https://maps.nenaj.at,https://world.nenaj.at,tinymaps://app,https://appassets.androidplatform.net";
 
 // a URL in a log line: host and path only, never the query (search text, coordinates)
@@ -182,6 +185,22 @@ export function memoryCache({ maxBytes = 128 << 20, maxEntries = 50000, dir = ""
 }
 
 /* ---------- fetch towards the services: user agent, spacing, a cap on parallel requests, one request per question ---------- */
+// Keep the cap even on a stream with no Content-Length, while it still holds its service's slot.
+async function readBounded(res, limit) {
+  if (Number(res.headers.get("Content-Length")) > limit) { await res.body?.cancel(); throw new TypeError("response too large"); }
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of res.body || []) {
+    total += chunk.byteLength;
+    if (total > limit) throw new TypeError("response too large");
+    chunks.push(chunk);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+
 export function upstreamFetch({ realFetch = globalThis.fetch.bind(globalThis), services = SERVICES, userAgent = USER_AGENT, override = {}, log = () => {}, clock = Date.now, geocoder = "" } = {}) {
   const state = new Map();   // host -> { next, running, queue: [] }
   const counts = {};         // host -> { asked, shared, failed, refused, waiting, paused }
@@ -229,7 +248,8 @@ export function upstreamFetch({ realFetch = globalThis.fetch.bind(globalThis), s
       // (tests: the service at another address, its path prefixed)
       const to = override[host] ? new URL(override[host].replace(/\/+$/, "") + url.pathname + url.search) : url;
       count(host).asked++;
-      const res = await realFetch(to, { ...init, headers, redirect: "follow" });
+      const { maxBytes = 10 << 20, ...options } = init || {};
+      const res = await realFetch(to, { ...options, headers, redirect: options.redirect || "follow" });
       // asked to wait (429, or 503 with a Retry-After): nothing more to this service for as long as it says, 10 s to
       // 10 minutes, a minute when it does not say
       if (res.status === 429 || (res.status === 503 && res.headers.has("Retry-After"))) {
@@ -243,11 +263,7 @@ export function upstreamFetch({ realFetch = globalThis.fetch.bind(globalThis), s
         const k = host + res.status;
         if (!(lastFail.get(k) > clock() - 60000)) { lastFail.set(k, clock()); log(`${host} answered ${res.status}`); }
       }
-      // buffer body inside ask() with a 10 MB cap so slow/broken streams keep the concurrency slot and never leak raw URLs
-      const cl = Number(res.headers.get("Content-Length") || 0);
-      if (cl > 10 << 20) { await res.body?.cancel(); throw new TypeError("response too large"); }
-      const body = await res.arrayBuffer();
-      if (body.byteLength > 10 << 20) throw new TypeError("response too large");
+      const body = await readBounded(res, maxBytes);
       return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
     } catch (e) {
       if (e?.busy) throw e;
@@ -306,7 +322,7 @@ export function upstreamFetch({ realFetch = globalThis.fetch.bind(globalThis), s
     if (input instanceof Request) { init = { method, headers: input.headers, body: input.body, signal: input.signal, ...init }; }
     if (method !== "GET" || init?.body) return ask(url, init, host);
     // the same question asked while it is under way: one request, every asker gets its own copy of the answer
-    const key = url.href;
+    const key = (init?.redirect === "error" ? "direct " : "") + url.href;
     let p = flying.get(key);
     if (p) count(host).shared++;
     else {
@@ -341,6 +357,79 @@ export function upstreamFetch({ realFetch = globalThis.fetch.bind(globalThis), s
   return wrapped;
 }
 
+/* ---------- ASFINAG cameras: only those in the partner file. Only this process knows the picture addresses ---------- */
+const CAMERA_ID = /^[a-zA-Z0-9_-]{1,80}$/;
+const FRAME_BYTES = 2 << 20;
+// CamPicServlet also sends JPEGs with a PNG header. Require an image response, then use the bytes to name it.
+const PNG_START = [0x89, 80, 78, 71, 13, 10, 26, 10], PNG_END = [0, 0, 0, 0, 73, 69, 78, 68, 0xae, 0x42, 0x60, 0x82];
+function frameType(b) {
+  if (b.length > FRAME_BYTES) return null;
+  if (b.length >= 5 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff && b.at(-2) === 0xff && b.at(-1) === 0xd9) return "image/jpeg";
+  if (PNG_START.every((v, i) => b[i] === v) && PNG_END.every((v, i) => b.at(i - PNG_END.length) === v)) return "image/png";
+  return null;
+}
+function webcamService(rows, upstream, log) {
+  const file = env("ASFINAG_WEBCAMS"), cameras = new Map(), seen = new Set();
+  if (rows == null && file) {
+    try {
+      const st = Deno.statSync(file);
+      if (!st.isFile || st.size > (4 << 20)) throw new Error();
+      rows = JSON.parse(Deno.readTextFileSync(file));
+      if (!Array.isArray(rows)) throw new Error();
+    } catch { log("ASFINAG_WEBCAMS could not be read, no cameras"); }
+  }
+  const label = (v) => typeof v === "string" && v.trim() && v.length <= 160;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const { id, lon, lat, road, name, direction, km, partner, url } = row || {};
+    if (typeof id !== "string" || !CAMERA_ID.test(id)) continue;
+    if (seen.has(id)) { cameras.delete(id); continue; }
+    seen.add(id);
+    // The ASFINAG catalogue includes neighbouring countries down to the Adriatic.
+    if (!Number.isFinite(lon) || !Number.isFinite(lat) || lon < 9 || lon > 20 || lat < 42 || lat > 50) continue;
+    if (!label(road) || !label(name)) continue;
+    if (typeof url !== "string") continue;
+    let u;
+    try { u = new URL(url); } catch { continue; }
+    if (!["https://webcams2.asfinag.at", "https://webcamsservice.asfinag.at"].includes(u.origin) || u.username || u.password || u.hash) continue;
+    const info = { id, lon, lat, road, name };
+    if (label(direction)) info.direction = direction;
+    if (label(partner)) info.partner = partner;
+    if (Number.isFinite(km)) info.km = km;
+    cameras.set(id, { info, url: u.href });
+  }
+  const list = JSON.stringify([...cameras.values()].map((c) => c.info));
+  // Frames are shared for 20 s in memory only, even when the relay has a disk cache. Drop them also when nobody
+  // comes back to the camera. The upstream wrapper already shares simultaneous requests.
+  const frames = new Map();
+  const fail = (status) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+  return async (url) => {
+    if (url.pathname === "/api/webcams") return new Response(list, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+    const id = url.searchParams.get("id") || "";
+    if (!CAMERA_ID.test(id)) return fail(400);
+    const cam = cameras.get(id);
+    if (!cam) return fail(404);
+    let frame = frames.get(id);
+    if (!frame || frame.until <= Date.now()) {
+      try {
+        const r = await upstream(cam.url, { headers: { Accept: "image/jpeg, image/png" }, redirect: "error", signal: AbortSignal.timeout(3500), maxBytes: FRAME_BYTES });
+        if (r.status !== 200 || !/^image\/(jpeg|png)(?:;|$)/i.test(r.headers.get("Content-Type") || "")) {
+          await r.body?.cancel();
+          return fail(r.status === 429 ? 429 : 502);
+        }
+        const b = new Uint8Array(await r.arrayBuffer()), type = frameType(b);
+        if (!type) return fail(502);
+        const until = Date.now() + 20000;
+        frame = { body: b, type, until };
+        frames.set(id, frame);
+        if (frames.size > 16) frames.delete(frames.keys().next().value);
+        const timer = setTimeout(() => { if (frames.get(id)?.until === until) frames.delete(id); }, 20000);
+        Deno.unrefTimer?.(timer);
+      } catch (e) { return fail(e?.busy ? 429 : 502); }
+    }
+    return new Response(frame.body, { headers: { "Content-Type": frame.type, "Cache-Control": "no-store" } });
+  };
+}
+
 /* ---------- the server ---------- */
 export function createApiRelay(opts = {}) {
   const origins = new Set((opts.origins ?? env("API_ORIGINS", DEFAULT_ORIGINS)).split(",").map((s) => s.trim()).filter(Boolean));
@@ -368,6 +457,7 @@ export function createApiRelay(opts = {}) {
   const ENV = {
     // (worker.js: its own spacing off, the caps here hold for everyone; never hand a question on to a relay)
     API_GATE: "relay",
+    WEBCAMS: webcamService(opts.webcams, upstream, log),
     LIVE_EVERY: opts.liveEvery ?? env("LIVE_EVERY", "120"), LIVE_FRESH: opts.liveFresh ?? env("LIVE_FRESH", "25"),
     // (worker.js reaches its files only for the pages, never for /api/: there are none here)
     ASSETS: { fetch: () => new Response("not here", { status: 404 }) },

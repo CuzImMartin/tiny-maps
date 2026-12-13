@@ -46,7 +46,6 @@ UPSTREAM = {
     "api.weather.gc.ca": "official weather warnings in Canada (Environment Canada, OGL Canada), only while api.nenaj.at cannot be reached",
     "gis.lfrz.gv.at": "river gauges (eHYD, Pegel Aktuell), only while api.nenaj.at cannot be reached",
     "openholidaysapi.org": "public holidays for the timetables (OpenHolidays API), only while api.nenaj.at cannot be reached",
-    "content.asfinag.at": "live motorway jams, closures and roadworks in Austria (ASFINAG DATEX II, CC BY 4.0), only while api.nenaj.at cannot be reached",
 }
 # tiny maps' own relays, which the page itself asks online (aircraft, live trains, charging status). They answer only
 # the website's pages (CORS, and a refusal for any other Origin), and a page on the app's own address is none: so in
@@ -58,6 +57,8 @@ RELAY_ORIGIN = "https://maps.nenaj.at"
 # (api.nenaj.at: the Worker asks it only where API_RELAY is set, on Cloudflare (wrangler.jsonc), and for its link
 # preview pictures; in the apps worker.js never asks it, the page reaches it through /__up/ like the other relays)
 NOT_ASKED = {"maps.nenaj.at", "world.nenaj.at", "cache.local", "static.cloudflareinsights.com", "cloudflareinsights.com", "tiles.openfreemap.org", "api.nenaj.at",
+             # ASFINAG traffic and webcams stay on the servers even while the relay is down.
+             "content.asfinag.at",
              # (named only: the warnings' credit links to it, as its licence asks; nothing is fetched there)
              "data.hub.geosphere.at",
              # (Nominatim: "an absolute maximum of 1 request per second" for the whole application, which phones each

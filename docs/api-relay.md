@@ -75,6 +75,9 @@ The state lives in the page (per tab) and is gone with a reload.
 | `/api/live`, `/api/live2`, `/api/fahrzeug`, `/api/departures` | 20 s | Wiener Linien real-time monitor (and the VOR departure board) |
 | `/api/trip`, `/api/stoerungen`, `/api/raeder` | 60 s | Wiener Linien routing, traffic info; nextbike GBFS |
 | `/api/baustellen` | 30 min | Stadt Wien WFS |
+| `/api/verkehr` | 3 min | ASFINAG traffic reports. Only the Cloudflare Worker can fetch these if the relay is down. |
+| `/api/webcams` | 5 min | ASFINAG camera locations and directions, `[]` without a list |
+| `/api/webcam?id=…` | `no-store` | One ASFINAG picture, shared for 20 s in the relay's memory only |
 | `/api/warnungen` | 10 min | GeoSphere Austria's Warn API (docs/live-at.md) |
 | `/api/pegel` | 15 min | eHYD Pegel Aktuell (gis.lfrz.gv.at) |
 | `/api/feiertage` | 1 day | OpenHolidays API (AT, HR only) |
@@ -99,10 +102,56 @@ pairs are held, and then every request walks them all. On the Worker each isolat
 all of them. At 4,000 visitors in a minute asking four interfaces each that costs about 7 ms a request (load test
 below), far beyond the expected traffic; if it ever matters, prune at most once a second there.
 
+## ASFINAG webcams
+
+The layer stays off without a list. The [webcam partner terms, §§ 2–3](https://media.asfinag.at/media/lsgfvnz1/webcam-informationen-durch-webcampartner.pdf)
+cover simple links on approved websites only. Before enabling it, get ASFINAG's written permission to serve the
+locations and pictures through the relay, reuse a picture in memory for 20 seconds and show them in the apps too.
+
+Prepare the private list on the operator's computer, from a JSON export or the list shown by the
+[ASFINAG map](https://www.asfinag.at/verkehr-sicherheit/webcams/). Use a new file outside the checkout.
+The map on a visitor's device never loads that widget. The small import script keeps partner cameras too,
+including those across the border, and corrects the reversed coordinate fields in Upper Austria.
+
+```sh
+node scripts/fetch_webcams.mjs /path/to/export.json /private/webcams.json
+# or, with the same sandboxed Chromium as scripts/shots.mjs
+node scripts/fetch_webcams.mjs /path/to/playwright-core /private/webcams.json
+```
+
+Keep the file readable only by the relay user. Uncomment
+`Environment=ASFINAG_WEBCAMS=/var/lib/api-relay/webcams.json` in the systemd unit and run `systemctl daemon-reload`.
+Restart `api-relay` whenever the list changes. It reads the file once at startup. Use a JSON array (up to 4 MiB)
+with one object per camera. Keep the road, name and direction to 160 characters each.
+
+| Field | From ASFINAG's list |
+|---|---|
+| `id` | Unique string matching `^[A-Za-z0-9_-]{1,80}$` (the import uses the base64url of `wcs_id`) |
+| `lon`, `lat` | `wgs84_lon`, `wgs84_lat` as numbers |
+| `road`, `name` | Road number and location from `position_txt` |
+| `direction`, `km`, `partner` | Optional direction from the description, kilometre (number) and credit from `partner_txt` |
+| `url` | ASFINAG's `url_campic` over HTTPS on `webcams2.asfinag.at` or `webcamsservice.asfinag.at` |
+
+The maps get the list without the links. The card asks for one picture by id on opening and every 30 s
+while visible. It has no buttons to save, share or route to a camera. The relay follows no redirects and returns
+the PNG or JPEG (up to 2 MiB) with its own headers. The Worker, the apps and the program on your computer never fetch
+webcam pictures directly.
+
+To try the two servers locally, run the usual `python3 scripts/pages.py` first, then in two terminals:
+
+```sh
+ASFINAG_WEBCAMS=/private/webcams.json API_ALLOW_LOCAL=1 deno run --allow-env --allow-read --allow-net relay/api.mjs
+API=http://127.0.0.1:8796 deno run -A local/serve.mjs
+```
+
+Open `/wien#map=15/48.1534/16.33516` for Altmannsdorf. At zoom 11 and closer a tap on a camera opens the card.
+Check the browser's network panel for the list and the single picture request, both to the relay.
+
 ## Tests
 
 ```sh
 deno run -A scripts/test_api_relay.mjs [seconds]        # the relay against made-up services + load test
+deno run --no-prompt scripts/test_webcams.mjs           # made-up cameras and pictures, no network
 deno run -A scripts/test_api_relay.mjs --compare <local server> <relay>   # against the real services, ~25 requests
 node scripts/test_api_failover.mjs <playwright-core index.mjs> <local server started with API=http://127.0.0.1:R> R
 ```
@@ -133,8 +182,8 @@ Results of 2026-12-07 (this PC, Deno 2.9.8):
 
 ## Going live (on the VPS, beside the aircraft, charging and train relays)
 
-The relay needs no secret. On the VPS (vps-xxl, where the tunnel "maps-planes" serves air 8790, charge 8791 and
-rail 8792):
+The relay runs without the optional private webcam list. On the VPS (vps-xxl, where the tunnel "maps-planes"
+serves air 8790, charge 8791 and rail 8792):
 
 1. User and files (from a checkout of this branch; `worker.js` and `relay/api.mjs` are all it needs):
 
@@ -148,7 +197,7 @@ rail 8792):
    ```
 
    (Root owns the code, the `api` user only runs it. The unit: `User=api`, `127.0.0.1:8796`, Deno's `--allow-net`
-   only the seven services and its own port, `--allow-env` only its own variables, `--allow-read=/opt/api` and its
+   only the listed services and its own port, `--allow-env` only its own variables, `--allow-read=/opt/api` and its
    state and cache folders, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`, no capabilities,
    `MemoryMax=400M`, `TasksMax=64`.)
 2. Start and check:

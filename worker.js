@@ -26,7 +26,7 @@ function legacyTarget(slug, url) {
 // limiting rule). The open services behind them (Photon, Nominatim, FOSSGIS, Wiener Linien) ask for fair use. The
 // address search allows more, as it answers while someone types (cached answers count too; in Austria with a pause of
 // 150 ms after a key, answered by our own search, relay/geocoder).
-const LIMITS = { "/api/route": 30, "/api/trip": 20, "/api/departures": 30, "/api/geocode": 90, "/api/reverse": 20, "/api/stoerungen": 20, "/api/raeder": 20, "/api/baustellen": 20, "/api/verkehr": 20, "/api/fahrzeug": 40, "/api/live": 40, "/api/live2": 30, "/api/where": 10, "/api/warnungen": 20, "/api/warnungen-welt": 20, "/api/pegel": 20, "/api/feiertage": 10, "/api/gtfs": 60, "/api/geocode#bulk": 40, "/og": 30 };
+const LIMITS = { "/api/route": 30, "/api/trip": 20, "/api/departures": 30, "/api/geocode": 90, "/api/reverse": 20, "/api/stoerungen": 20, "/api/raeder": 20, "/api/baustellen": 20, "/api/verkehr": 20, "/api/webcams": 10, "/api/webcam": 30, "/api/fahrzeug": 40, "/api/live": 40, "/api/live2": 30, "/api/where": 10, "/api/warnungen": 20, "/api/warnungen-welt": 20, "/api/pegel": 20, "/api/feiertage": 10, "/api/gtfs": 60, "/api/geocode#bulk": 40, "/og": 30 };
 // (a minute's count dropped once it is over: looked through at most every ten seconds, with the next request, and on
 // the API relay also every ten seconds by its own timer, through the hook on globalThis below; there the address here
 // is already its pseudonym, relay/api.mjs)
@@ -77,6 +77,7 @@ function fromHere(request, url) {
 // its former address, world.nenaj.at, ask from there without it
 const worldScope = (url) => url.searchParams.get("scope") === "world" || url.hostname.startsWith("world.");
 const slowDown = () => new Response(JSON.stringify({ error: "busy" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "30" } });
+const relayOnly = () => new Response(JSON.stringify({ error: "relay-only" }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 /* ---------- link previews (docs/link-previews.md) ----------
    A shared link carries what its preview needs in its query (site/app.js shareLink): ?s=place&n=<name>&p=<lon,lat>
@@ -304,7 +305,9 @@ export default {
     if (url.pathname === "/api/stoerungen") return disruptions(ctx);
     if (url.pathname === "/api/raeder") return bikes(ctx);
     if (url.pathname === "/api/baustellen") return roadworks(ctx);
-    if (url.pathname === "/api/verkehr") return asfinagTraffic(ctx);
+    // ASFINAG is never asked from a visitor's phone or computer. Only the API relay has the cameras' addresses.
+    if (url.pathname === "/api/verkehr") return MODE === "relay" || MODE === "edge" ? asfinagTraffic(ctx) : relayOnly();
+    if (url.pathname === "/api/webcams" || url.pathname === "/api/webcam") return MODE === "relay" && env.WEBCAMS ? env.WEBCAMS(url) : relayOnly();
     if (url.pathname === "/api/fahrzeug") return vehicleAt(url, ctx);
     if (url.pathname === "/api/warnungen") return warnings(ctx);
     if (url.pathname === "/api/warnungen-welt") return worldWarnings(url, ctx);
@@ -603,6 +606,8 @@ const RELAY_PARAMS = {
   "/api/raeder": [],
   "/api/baustellen": [],
   "/api/verkehr": [],
+  "/api/webcams": [],
+  "/api/webcam": ["id"],
   "/api/fahrzeug": ["rbl"],
   "/api/live": ["rbl"],
   "/api/live2": ["rbl"],
@@ -1760,7 +1765,7 @@ const GTFS_ENDPOINTS = {
 };
 const GTFS_MAX_BYTES = 2 * 1024 * 1024;
 async function gtfsGlobalProxy(url, ctx) {
-  if (MODE === "app") return new Response(JSON.stringify({ error: "relay-only" }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (MODE === "app") return relayOnly();
   const ep = url.searchParams.get("e") || "";
   const spec = Object.hasOwn(GTFS_ENDPOINTS, ep) ? GTFS_ENDPOINTS[ep] : null;
   if (!spec) return new Response("bad endpoint", { status: 400, headers: { "Cache-Control": "no-store" } });

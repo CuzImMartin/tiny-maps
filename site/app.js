@@ -208,6 +208,7 @@ const C = {
 };
 // glyph colour per blip; U-Bahn keeps its blue square, S-Bahn its blue disc
 const GLYPH = {
+  webcam: "#72E0FF",
   sehenswert: "#FFFFFF", kaffeehaus: "#F6D9A8", heuriger: "#BCE66C", wuerstel: "#FFCC3D", museum: "#FFFFFF",
   theater: "#FF86B0", kino: "#FFFFFF", bar: "#FFB45E", club: "#DDA6FF", eis: "#FFB8CC", markt: "#FFA95E",
   bad: "#7EDCFF", aussicht: "#FFFFFF", stadion: "#FFFFFF", trafik: "#FF6B5E", baeckerei: "#F6D9A8",
@@ -244,10 +245,12 @@ async function relayUnreached(r) {
   const text = (await r.clone().text().catch(() => "")).trim();
   return text === "upstream unreachable" || text === "redirected off the list";
 }
-async function apiFetch(path) {
+async function apiFetch(path, signal) {
   const API_ONLINE = "https://api.nenaj.at";
   const s = apiFetch.s || (apiFetch.s = { base: document.documentElement.dataset.api ?? (/(^|\.)nenaj\.at$/.test(location.hostname) ? API_ONLINE : ""),
     app: PHONE_APP, down: 0, off: {} });
+  // Only the relay has the webcam list and the picture addresses. A closed card can cancel its picture.
+  if (/^\/api\/webcams?\b/.test(path)) return fetch(s.base + path, { signal: signal || AbortSignal.timeout?.(5000), redirect: "error" });
   if (!s.base || !path.startsWith("/api/")) return fetch(path);
   const name = path.slice(5).split("?")[0], now = Date.now();
   // (an answer comes only when the server is done: a route with turns may take its time upstream)
@@ -357,14 +360,14 @@ function showDayLimit() {
 }
 
 /* ---------- blip pictures ---------- */
-function iconSvg(cat) {
+function iconSvg(cat, shape) {
   const icon = CAT_ICON[cat.key];
   let body;
   // stations and airports wear a badge, the rest an outlined pictogram
   if (BADGES[icon]) body = BADGES[icon];
   else {
     const col = GLYPH[cat.key] || "#FFFFFF";
-    const g = (stroke, width, extra = "", inner = ICONS[icon]) => `<g transform="translate(4 4)" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}>${inner}</g>`;
+    const g = (stroke, width, extra = "", inner = shape || ICONS[icon]) => `<g transform="translate(4 4)" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}>${inner}</g>`;
     // (a pictogram with colour layers, the Würstelstand's hot dog or the kebab shop's spit: each drawn over the rest in
     // its own colour, the kind's colour where it has none; a fill in it takes that colour as currentColor)
     body = icon === "star"
@@ -1263,6 +1266,7 @@ map.on("load", async () => {
   map.addLayer({ id: "pois-hover", type: "symbol", source: "hover-blip",
     layout: { "icon-image": ["concat", "cat-", ["get", "k"]], "icon-size": 1.12, "icon-allow-overlap": true, "icon-ignore-placement": true,
               "symbol-height-offset": ["coalesce", ["get", "h"], 0] } });
+  syncWebcams();
   if (shown) {
     const had = shown.size;
     for (const k of [...shown]) if (!CATS.some((c) => c.key === k)) shown.delete(k);
@@ -1494,6 +1498,13 @@ map.on("mousemove", (e) => {
     if (fav) {
       setHover(null); map.getCanvas().style.cursor = "pointer";
       tip.replaceChildren(document.createTextNode(fav.properties.name), Object.assign(document.createElement("small"), { textContent: tr(fav.properties.kind === "star" ? "Favorit" : "Gespeichert") }));
+      tip.style.left = point.x + "px"; tip.style.top = point.y + "px"; tip.hidden = false;
+      return;
+    }
+    const cam = webcams?.hit(point);
+    if (cam) {
+      setHover(null); map.getCanvas().style.cursor = "pointer";
+      tip.replaceChildren(document.createTextNode(cam.name), Object.assign(document.createElement("small"), { textContent: cam.road + " · ASFINAG" }));
       tip.style.left = point.x + "px"; tip.style.top = point.y + "px"; tip.hidden = false;
       return;
     }
@@ -2228,6 +2239,8 @@ map.on("click", (e) => {
   // a saved place's heart sits over the blips, so it comes first
   const fav = favAt(e.point);
   if (fav) { const x = savedList().filter((y) => samePlace(y.pos, fav.geometry.coordinates)).sort((a, b) => (a.kind === "star") - (b.kind === "star"))[0]; if (x) { openFav(x); cardTapCam(); return; } }
+  const cam = webcams?.hit(e.point, !f && lastPointer === "touch");
+  if (cam) { openWebcam(cam); cardTapCam(); return; }
   // a landmark's model (the Parlament, the Rathaus...): its card, unless a blip was tapped
   if (!f && landmarks?.hit(e.point)) { cardTapCam(); return; }
   // a river gauge's dot (site/live-at.mjs): its sheet, unless a blip was tapped
@@ -2707,7 +2720,7 @@ function shareKind() {
   const kind = $("card").hidden ? "" : $("card").dataset.kind;
   if (kind === "fahrzeug" && shownVehicle) return "vehicle";
   // (an aircraft's card: its place is gone by the time a link is opened, so the view instead)
-  if (kind === "flugzeug") return "view";
+  if (kind === "flugzeug" || kind === "webcam") return "view";
   if (kind && cardPlace) return "place";
   if (waypoint) return "route";
   return "view";
@@ -3258,6 +3271,8 @@ let reportMod = null;   // site/report.mjs once "Stimmt etwas nicht?" was used
 let goSeq = 0;   // (a vehicle asked for from a station's departures is still waited for: see goToVehicle)
 // a place's card has its kind's icon at the head, a vehicle's card the line's badge (see showVehicle)
 function plainCardHead() {
+  webcams?.close();
+  $("cardRoute").hidden = false;
   // (an aircraft's day open: another card in its place takes its lines off the map, see showDay)
   if ($("card").dataset.kind === "tagesverlauf") dayClear();
   $("card").querySelector(".station-photo")?.remove();
@@ -3443,7 +3458,7 @@ $("cardClose").addEventListener("click", closeCard);
 // room so it fits another window size too), and a double click on the head returns to "beside the blip". Live
 // vehicle/station/aircraft cards keep docking at the right edge unless moved.
 const cardDesk = matchMedia("(min-width: 641px) and (pointer: fine)");
-const SIDE_DOCK_KINDS = new Set(["fahrzeug", "ubahn", "tram", "bahnhof", "fernbahnhof", "bus", "flugzeug", "flughafen", "tagesverlauf"]);
+const SIDE_DOCK_KINDS = new Set(["fahrzeug", "ubahn", "tram", "bahnhof", "fernbahnhof", "bus", "flugzeug", "flughafen", "tagesverlauf", "webcam"]);
 function deskBounds(box) {
   const seen = (el) => { const r = el && !el.hidden ? el.getBoundingClientRect() : null; return r && r.width > 0 && r.height > 0 ? r : null; };
   let minX = 12, maxX = box.width - 12, minY = 12, maxY = box.height - 44;
@@ -4571,6 +4586,48 @@ map.on("zoomend", () => {
   else if (!asfinagMarks.length && !WORLD && !nav.on && trafficOn()) refreshAsfinagMap();
 });
 setInterval(() => { if (!document.hidden && !nav.on) refreshAsfinagMap(); }, 180000);
+
+/* ---------- ASFINAG webcams. One list for the map, a picture only for the open card (webcams.mjs). ---------- */
+let webcams = null, webcamNext = 0;
+const webcamsOn = () => localStorage.getItem("tv-webcams") !== "off";
+const WEBCAM_Z = 11, WEBCAM_BOX = [[9, 42], [20, 50]];   // partners in Slovenia, Croatia and Italy too
+async function syncWebcams() {
+  if (!map.getLayer("pois-hover")) return;
+  const here = !nav.on && map.getZoom() >= 6 && boundsHit(map.getBounds(), WEBCAM_BOX);
+  const on = here && webcamsOn();
+  $("lpWebcams").hidden = !here || !webcams;
+  $("lpWebcams").setAttribute("aria-pressed", String(on));
+  if (webcams) { webcams.show(on); return; }
+  if (!here || document.hidden || Date.now() < webcamNext) return;
+  if ((map.getZoom() < WEBCAM_Z || !on) && $("layersPop").hidden) return;
+  webcamNext = Date.now() + 60000;
+  const rows = await liveJson("webcams", 300000);
+  if (!Array.isArray(rows) || !rows.length) return;
+  const shape = '<path d="M3 6h4l2-3h6l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/>';
+  try {
+    const m = await import(`./webcams.mjs?v=${V}`);
+    webcams = await m.setup({ map, rows, zoom: WEBCAM_Z, icon: svgUrl(iconSvg({ key: "webcam" }, shape)), $, tr, locale: LOCALE, apiFetch, dayLimited });
+    syncWebcams();
+  } catch (e) { console.warn("webcams", e); }
+}
+map.on("moveend", syncWebcams);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncWebcams(); });
+function openWebcam(cam) {
+  liveAt.m?.closeSheet();
+  plainCardHead();
+  const card = $("card");
+  card.dataset.kind = "webcam";
+  map.doubleClickZoom.disable();
+  cardPlace = { pos: [cam.lon, cam.lat], name: cam.name };
+  for (const id of ["cardStatus", "cardHours", "cardAddr", "cardWeb", "cardPhone", "cardLines", "cardCuisine", "cardAccess", "cardSrc", "cardDeps", "cardAir", "cardRoute", "cardShare"]) $(id).hidden = true;
+  clearInterval(depTimer); clearInterval(airTimer);
+  renderSave();
+  selMark({ geometry: { type: "Point", coordinates: cardPlace.pos }, properties: { k: "webcam" } });
+  webcams.open(cam);
+  card.hidden = false;
+  placeCard();
+  document.body.classList.add("card-open");
+}
 
 async function showRoadworks(line) {
   const seq = ++worksSeq;
@@ -10340,7 +10397,7 @@ function savedMatches(q) {
 // on a place's card: the heart in its head, and below two buttons that make it home or work (once each)
 function renderSave() {
   const box = $("cardSave"), fav = $("cardFav");
-  if (!cardPlace || $("card").dataset.kind === "fahrzeug" || $("card").dataset.kind === "flugzeug") { box.hidden = true; fav.hidden = true; return; }
+  if (!cardPlace || ["fahrzeug", "flugzeug", "webcam"].includes($("card").dataset.kind)) { box.hidden = true; fav.hidden = true; return; }
   const l = savedList(), has = (kind) => l.some((x) => x.kind === kind && samePlace(x.pos, cardPlace.pos));
   const on = has("star");
   fav.hidden = false;
@@ -12596,6 +12653,7 @@ async function startNav() {
   Object.assign(glide, { pos: null, mode: null, s: 0, i: 0, off: [0, 0], zoom: null, pitch: null, camH: null, blend: 0, intro: null, from: map.getCenter().toArray(), cam: null, trimS: -1, gradP: -1 });
   voice.said.clear();
   document.body.classList.add("navigating");
+  syncWebcams();
   navTilt = true; setBuildings();
   // defer 3D building re-tesselation until after the smooth zoom-in lands so frame 1 stays 60 fps
   whenLanded(() => { if (nav.on) navLook(true); });
@@ -12641,6 +12699,7 @@ function navLook(on) {
 function stopNav(arrived = false, fromApp = false) {
   if (!nav.on) return;
   nav.on = false;
+  syncWebcams();
   // (what waited for the flight in to land is done now, or dropped where it belonged to the navigation)
   if (flightWork.length) afterFlight();
   // (what the voice was still to say, and the sentence it is saying, end with the navigation; at the destination the
@@ -14244,6 +14303,7 @@ function syncLayersPop() {
   $("lpTerrain")?.setAttribute("aria-pressed", String(terrain3d || cur === "gelaende" || cur === "aufbau"));
   $("lpTraffic")?.setAttribute("aria-pressed", String(trafficOn()));
   if ($("lpTraffic")) $("lpTraffic").hidden = WORLD;
+  syncWebcams();
   $("lpWarn")?.setAttribute("aria-pressed", String(warnOn()));
   $("lpVeh")?.setAttribute("aria-pressed", String(!!$("setVehicles")?.checked));
   $("lpRentals")?.setAttribute("aria-pressed", String(rentalsOn()));
@@ -14278,6 +14338,12 @@ $("lpTraffic")?.addEventListener("click", () => {
   try { localStorage.setItem("tv-traffic", trafficOn() ? "off" : "on"); } catch {}
   refreshAsfinagMap();
   syncLayersPop();
+});
+$("lpWebcams").addEventListener("click", () => {
+  const on = !webcamsOn();
+  try { localStorage.setItem("tv-webcams", on ? "on" : "off"); } catch {}
+  if (!on && $("card").dataset.kind === "webcam") closeCard();
+  syncWebcams();
 });
 $("lpWarn")?.addEventListener("click", () => { $("setWarn")?.click(); syncLayersPop(); });
 $("lpVeh")?.addEventListener("click", () => { $("setVehicles")?.click(); syncLayersPop(); });
@@ -14930,6 +14996,7 @@ function sourcesNow() {
   return {
     world: WORLD, austria: !WORLD || overAt, city: WORLD ? FOCUS?.slug || null : CITY.slug, vehCity,
     stationPhoto: !!$("card").querySelector(".station-photo")?.offsetHeight,
+    webcams: !!webcams && webcamsOn() && !nav.on && z >= WEBCAM_Z && boundsHit(map.getBounds(), WEBCAM_BOX),
     mini: { on: !!LOOKS[look]?.photo, ...miniSrc },
     trains: !!trains && trainsOn() && z >= TRAINS_FAR, rail: trains?.sources || null,
     air: !!AIR_BASE && !!air && airOn(), charge: !!document.getElementById("chargeCredit") && !$("chargeCredit").hidden,

@@ -35,6 +35,8 @@ opening hours or the next departures, and get a route there. No ads, no cookies,
   Before the first navigation a short notice says that routes, limits and times come without guarantee and that the
   road and its rules come first. Fixed speed cameras in Austria show on the map; their announcement is off until you
   confirm a question about the law, and it only speaks in Austria, never in Germany or Switzerland.
+- **Traffic cameras in Austria and across the border.** Where the [relay has an approved camera list](docs/api-relay.md#asfinag-webcams),
+  zoom in and tap a camera. The picture updates every 30 seconds while its card is in view.
 - **Free chargers.** A charger's card says how many of its points are free right now ("2 von 2 frei") and the price
   when paying directly, from E-Control's register of Austria's public charge points; the car route planner and the
   navigation list the free ones near you, at the destination or on the way, and take one as a stop
@@ -329,6 +331,7 @@ city as approximate, never as your position.
 Opening a railway or metro station's card asks `api.nenaj.at` (which queries `prod.cuzimmartin.dev` on the server,
 never passing your IP address) for a photo by the station's name and coordinates. When a matching photo exists,
 the browser loads the picture directly from Wikimedia Commons or railway-stations.org (without cookies or referrer).
+For a traffic camera the map sends only the camera's id to the relay. ASFINAG sees the relay's IP address.
 A shared link carries the shared place (its name and point,
 for a route from a chosen start also its line) in its address, so that messengers can show a preview of it; it never
 carries your own position: a view around you goes in rounded to about a kilometre (only a parking spot you share
@@ -409,6 +412,8 @@ the ones behind the current view first (the list is [`site/sources.mjs`](site/so
   [OurAirports](https://ourairports.com/data/) (public domain); flight times in Norway from Avinor (NLOD 2.0); runways and taxiways from OpenStreetMap; the
   airports' QNH in the cockpit from METARs of the [NOAA Aviation Weather Center](https://aviationweather.gov) (public
   domain, not subject to copyright).
+- [ASFINAG webcams](https://www.asfinag.at/verkehr-sicherheit/webcams/). The camera locations and pictures require
+  separate permission from ASFINAG. See [the relay](docs/api-relay.md#asfinag-webcams).
 - Chargers' live status and prices: Datenquelle: E-Control ([Ladestellenverzeichnis](https://www.ladestellen.at)),
   under E-Control's terms of use for its API, not an open licence: shown on these maps only, never passed on. The
   E-Control logo (`site/e-control.png`) is theirs, shown as their terms ask.

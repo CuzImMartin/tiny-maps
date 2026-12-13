@@ -24,6 +24,13 @@ How to keep this file current:
   deploy.
 -->
 
+## 2026-12-13
+
+Traffic cameras in Austria and across the border. Releases from v1.0.132 on.
+
+**Maps**
+- Tap a camera to see the view from ASFINAG or its partners, updated every 30 seconds while you look at it. Where there is a camera each way, choose the direction.
+
 ## 2026-12-12
 
 <!-- highlights
@@ -35,7 +42,7 @@ de: Fahrersicht in Bim, Bus und U-Bahn: Häuser stehen fest auf der Straße, mit
     en: Driver's view in tram, bus and U-Bahn: houses stand firmly on the street, with plinths, shops and haze in the distance
 -->
 
-Over 120 live public transport cities worldwide, global live vehicles and bike sharing, and the houses of the Realistic look drawn anew. Releases from v1.0.102 on.
+Over 120 live public transport cities worldwide, global live vehicles and bike sharing, and the houses of the Realistic look drawn anew. Releases v1.0.102 to v1.0.131.
 
 **Public transport**
 - Open a railway or U-Bahn station to see a photo above its name, with the photographer, licence and a link to the original, wherever the picture can be matched to that station.

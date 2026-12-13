@@ -30,6 +30,7 @@
 //                                charging.mjs mapCredit; bkm: Vienna's building model)
 //             "route"            a route is planned or a navigation runs
 //             "stationPhoto"     a station's card shows its picture
+//             "webcams"          motorway cameras on the map
 //             "warn", "pegel"    GeoSphere's warnings, eHYD's gauges are drawn in the view (live-at.mjs, the footer's credits)
 //             "feiertage"        the timetables know this year's public holidays (app.js svcBit)
 //             "lang:<code>"      the page's language (its voice)
@@ -139,6 +140,8 @@ export const SOURCES = [
   { id: "asfinag", group: "routen", name: "ASFINAG", icon: "triangle-alert", href: "https://www.asfinag.at/",
     what: "Aktuelle Verkehrsmeldungen, Staus, Sperren und Baustellen auf Autobahnen und Schnellstraßen", lic: CC_BY,
     credit: "Datenquelle: ASFINAG", when: ["austria"], only: "austria" },
+  { id: "webcams", group: "routen", name: "ASFINAG Webcams", icon: "image", href: "https://www.asfinag.at/verkehr-sicherheit/webcams/",
+    what: "Verkehrskameras der ASFINAG und ihrer Partner", lic: null, credit: "© ASFINAG", when: ["webcams"] },
 
   /* ---------- Öffis und Züge ---------- */
   { id: "wl", group: "oeffis", name: "Wiener Linien", icon: "tram-front", href: "https://www.wienerlinien.at/open-data",
@@ -556,6 +559,7 @@ export const KEYS = [...new Set([...GROUPS.flatMap((g) => [g.name, g.short]), ..
 
 // The English of the new texts (in i18n.js EN and scripts/i18n/source.json; the other 51 languages in site/i18n/)
 export const EN = {
+  "Verkehrskameras der ASFINAG und ihrer Partner": "Traffic cameras from ASFINAG and its partners",
   "Adressen und Suche": "Addresses and search", "Routen": "Routes", "Öffis und Züge": "Transit and trains", "Ladestationen": "Charging stations",
   "Luftbilder": "Aerial photos", "Stimmen und Sprache": "Voices and speech", "Schriften und Icons": "Fonts and icons", "Idee": "Idea",
   "Flug": "Aircraft", "Laden": "Charging", "Events": "Events", "Weihnachtsmärkte, Silvesterpfad und Flohmarkt in Wien": "Christmas markets, the New Year's Eve trail and the flea market in Vienna", "Termine großer Veranstaltungen, von den Seiten der Veranstalter": "Dates of big events, from the organisers' own pages", "Luftbild": "Aerial", "Stimmen": "Voices", "Schrift": "Fonts",
@@ -606,7 +610,7 @@ export function relevant(s, ctx) {
   return s.when.some((w) => {
     if (w === "always") return true;
     if (w === "world" || w === "austria" || w === "trains" || w === "air" || w === "charge" || w === "radar" || w === "bkm" || w === "route" || w === "voice" || w === "asr"
-      || w === "warn" || w === "pegel" || w === "feiertage" || w === "events" || w === "eventsorg" || w === "stationPhoto") return !!ctx[w];
+      || w === "warn" || w === "pegel" || w === "feiertage" || w === "events" || w === "eventsorg" || w === "stationPhoto" || w === "webcams") return !!ctx[w];
     if (w.startsWith("city:")) return ctx.city === w.slice(5) || ctx.vehCity === w.slice(5);
     if (w.startsWith("lang:")) return ctx.lang === w.slice(5);
     if (w === "mini") return !!ctx.mini?.on;

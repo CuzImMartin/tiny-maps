@@ -1,6 +1,6 @@
 # The API relay (relay/api.mjs, docs/api-relay.md): worker.js's /api/ on the VPS as api.nenaj.at, behind the Cloudflare
 # Tunnel "maps-planes" beside air (8790), charge (8791) and rail (8792). The maps ask it first and the Cloudflare
-# Worker's /api/ only when it fails. No secrets: worker.js has no keys, only the two pace values below.
+# Worker's /api/ only when it fails. The optional camera list stays on this server.
 #   install -m 644 relay/api-relay.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now api-relay
 [Unit]
 Description=tiny maps API relay (api.nenaj.at: routes, search, departures, live times)
@@ -20,6 +20,8 @@ Environment=API_TRUST_PROXY=1
 Environment=API_PER_SEC=10
 Environment=API_PER_MIN=300
 Environment=API_CACHE_MB=128
+# Only with ASFINAG's permission: the private list of cameras and picture addresses, read once on start.
+#Environment=ASFINAG_WEBCAMS=/var/lib/api-relay/webcams.json
 # the pace of the live readings every open map is told (worker.js paced(), as LIVE_EVERY/LIVE_FRESH in wrangler.jsonc)
 Environment=LIVE_EVERY=120
 Environment=LIVE_FRESH=25
@@ -33,7 +35,7 @@ StateDirectory=api-relay
 StateDirectoryMode=0700
 CacheDirectory=api-relay
 CacheDirectoryMode=0700
-ExecStart=/opt/api/deno run --no-prompt --allow-net=www.wienerlinien.at,routing.openstreetmap.de,valhalla1.openstreetmap.de,photon.komoot.io,nominatim.openstreetmap.org,gbfs.nextbike.net,data.wien.gv.at,warnungen.zamg.at,gis.lfrz.gv.at,openholidaysapi.org,content.asfinag.at,maps.dwd.de,api.met.no,opendata-download-warnings.smhi.se,api.weather.gov,api.weather.gc.ca,prod.cuzimmartin.dev,127.0.0.1:8796,127.0.0.1:8789 --allow-env=API_PORT,API_HOST,API_ORIGINS,API_ALLOW_LOCAL,API_TRUST_PROXY,API_PER_SEC,API_PER_MIN,API_CACHE_MB,API_CACHE_DIR,API_DISK_MB,LIVE_EVERY,LIVE_FRESH,GEOCODER_URL --allow-read=/opt/api,/var/lib/api-relay,/var/cache/api-relay --allow-write=/var/lib/api-relay,/var/cache/api-relay /opt/api/relay/api.mjs
+ExecStart=/opt/api/deno run --no-prompt --allow-net=www.wienerlinien.at,routing.openstreetmap.de,valhalla1.openstreetmap.de,photon.komoot.io,nominatim.openstreetmap.org,gbfs.nextbike.net,data.wien.gv.at,warnungen.zamg.at,gis.lfrz.gv.at,openholidaysapi.org,content.asfinag.at,webcamsservice.asfinag.at,webcams2.asfinag.at,maps.dwd.de,api.met.no,opendata-download-warnings.smhi.se,api.weather.gov,api.weather.gc.ca,prod.cuzimmartin.dev,127.0.0.1:8796,127.0.0.1:8789 --allow-env=API_PORT,API_HOST,API_ORIGINS,API_ALLOW_LOCAL,API_TRUST_PROXY,API_PER_SEC,API_PER_MIN,API_CACHE_MB,API_CACHE_DIR,API_DISK_MB,LIVE_EVERY,LIVE_FRESH,GEOCODER_URL,ASFINAG_WEBCAMS --allow-read=/opt/api,/var/lib/api-relay,/var/cache/api-relay --allow-write=/var/lib/api-relay,/var/cache/api-relay /opt/api/relay/api.mjs
 Restart=always
 RestartSec=5
 MemoryMax=400M
