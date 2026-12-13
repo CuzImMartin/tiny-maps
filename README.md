@@ -31,7 +31,7 @@ opening hours or the next departures, and get a route there. No ads, no cookies,
   and compass direction and an arrow pointing there: the next departures at the nearest stops, free chargers, open
   or closed, step-free or not. Made for screen readers and the keyboard (key I, or the first Tab stop), useful for
   anyone; a row opens the place's card, and the list follows the map (see [docs/accessibility-plan.md](docs/accessibility-plan.md)).
-- **Routes** by car, bike or on foot, plus public transport trips in Vienna, leaving now or at a time you pick.
+- **Routes** by car, bike or on foot, plus public transport trips in Vienna and worldwide, leaving now or at a time you pick.
   Before the first navigation a short notice says that routes, limits and times come without guarantee and that the
   road and its rules come first. Fixed speed cameras in Austria show on the map; their announcement is off until you
   confirm a question about the law, and it only speaks in Austria, never in Germany or Switzerland.
@@ -39,10 +39,11 @@ opening hours or the next departures, and get a route there. No ads, no cookies,
   when paying directly, from E-Control's register of Austria's public charge points; the car route planner and the
   navigation list the free ones near you, at the destination or on the way, and take one as a stop
   (see [docs/charging.md](docs/charging.md)).
-- **Weather warnings and river levels in Austria.** GeoSphere Austria's official warnings as faint areas in their
-  colour, a note at the top while you look at one, and a line in the route planner when a route crosses one before
-  you arrive; eHYD's river gauges as dots in their class (raised water and flood stages from far out), each with its
-  level, trend and the Land's own page. Both are switches in the settings
+- **Weather warnings, motorway traffic and river levels.** Official severe-weather warnings from GeoSphere Austria
+  (and worldwide from DWD, MET Norway, SMHI, NOAA/NWS and Environment Canada) as faint areas in their colour, a note at
+  the top while you look at one, and a line in the route planner when a route crosses one before you arrive; ASFINAG
+  motorway jams, closures and roadworks in Austria; eHYD's river gauges as dots in their class (raised water and flood
+  stages from far out), each with its level, trend and the Land's own page. All switches live in the settings
   (see [docs/live-at.md](docs/live-at.md), also why fuel prices are not on the map).
 - **Events.** Christmas markets, the Silvesterpfad's stages, the flea market and a short list of big dates (the
   Eistraum, the Opernball, the Vienna City Marathon, festivals in Salzburg and Bregenz) as gold diamonds, only while
@@ -72,10 +73,11 @@ opening hours or the next departures, and get a route there. No ads, no cookies,
   and Tower Bridge, the Colosseum, the Sagrada Família, the Empire State Building and the Statue of Liberty, the
   Golden Gate Bridge, the Sydney Opera House, Tokyo Tower and the Petronas Towers
   ([docs/landmarks.md](docs/landmarks.md)).
-- **Realistisch, the look out of a window (settings):** the aerial photo as it is, the sky, haze and light by the
-  sun's place at this hour, roofs wearing the photo, trees in the woods and parks, and the land's height while you fly
-  along with an aircraft: for the driver's cab, the chase camera and the 3D cockpit
-  ([docs/realistisch.md](docs/realistisch.md)).
+- **Realistisch, the look out of a window (settings):** the aerial photo as it is, 12 regionally weighted architectural
+  building styles with true 3D pitched, hipped, mansard, shed and parapet roofs (plus chimneys, awnings and varied warm
+  night room & shopfront lighting, locked smoothly to 3D terrain elevation), sky, haze and light by the sun's place at
+  this hour, trees in woods and parks, and 3D terrain while flying along or with "3D-Berge" on: made for the driver's
+  cab, the chase camera and the 3D cockpit ([docs/realistisch.md](docs/realistisch.md)).
 - **Miniatur, the photo look (settings):** the map painted as a model world, in the browser's own shaders. Austria from
   basemap.at's aerial photos (Vienna from the City's own), the rest of the world from satellite pictures: NASA's Blue
   Marble on the globe, EOX's Sentinel-2 cloudless mosaic of 2016 closer in, and the aerial photos of the countries and
@@ -103,8 +105,8 @@ opening hours or the next departures, and get a route there. No ads, no cookies,
   in Wien's Citaro buses (the articulated one too), in ÖBB's Cityjet (Desiro ML) and Talent trains, in the Railjet's cab car and
   in the Taurus at the head of a Railjet, Nightjet or IC, the driver's view is from
   inside its cab in 3D, its screens live (speed, line, destination, next stop, the doors, the time; the V's and the
-  bus's speedometers needles, the bus's stop request lit, the Cityjet's ETCS display with the target speed and the
-  distance to the next stop, the Taurus's speed and traction force dials) and its light following the sun and the
+  bus's speedometers needles, illuminated switch banks and door buttons, the trains' ETCS/PZB displays, kN bars, EBuLa
+  timetable screens and GSM-R radio handsets) and its light following the sun and the
   night; the seat button in the card moves you back to a passenger seat, the tram or the articulated bus bending through the curves ahead,
   the Railjet's Economy rows down the train to First.
 - **Follow.** The Folgen button on any vehicle's or aircraft's card keeps it in the middle of the map as it moves,
@@ -120,17 +122,21 @@ opening hours or the next departures, and get a route there. No ads, no cookies,
   train crossing the border drawn once from both timetables, and so do France's TGV, OUIGO and Intercités with
   Eurostar, Finland's, Norway's and Ireland's trains and Luxembourg's CFL, each
   as the type that runs it, at its size and in its colours.
-- **Helsinki, Oslo, London, Zagreb and Krefeld too.** Helsinki's trams, metro, local trains and buses move live from HSL's open
-  data, Oslo's T-bane, trams and buses by Entur's real-time delays, central London's buses by TfL's live arrival
-  predictions, Zagreb's trams and buses live from ZET's open data, with a tram stop's next departures, and Krefeld's
-  trams, Stadtbahn and buses by their real-time delays from Transitous where it has them, else by the timetable.
+- **Over 120 live transit cities worldwide — plus global live vehicles & station photos.** Alongside Vienna, 123 more
+  cities across Europe, North America, Asia and Oceania (including Berlin, Amsterdam, Prague, Rome, Helsinki, Oslo,
+  London, Zagreb, Krefeld, Toronto, Boston, Seattle, Denver, Philadelphia, Atlanta and Kuala Lumpur) run live from
+  open transit feeds, reachable in one tap from the globe pins and the Live Transit Cities drawer. Beyond those local
+  feeds, global live vehicles, intermediate stops with platforms and delays, transit routing, optional bike/e-scooter
+  sharing and credited railway/metro station photos work worldwide through our API relay.
 - **The city in detail, if you like.** A setting swaps the map's houses for Vienna's own building model, every part
   of a building at its real height.
 
 ## Aircraft, live, all over the world
 
-- **Every aircraft in view, at its real height.** 3D models of about 70 aircraft types at their real size, from
-  the Cessna to the A380, in their airline's livery, with the callsign above them. Far out they stay visible at a
+- **Every aircraft in view, at its real height.** Detailed 3D models of about 70 aircraft types at their real size,
+  from the Cessna to the A380, in their airline's livery (with metallic intake lips, swept fan blades, chevron exhaust
+  nozzles, flap-track fairings, accurate winglet spans, satcom radomes, multi-wheel bogie gear and model-aligned lights
+  including tail-logo lamps), with the callsign above them. Far out they stay visible at a
   readable size, and the one you follow or select stays above the city pins on a ring in its airline's colour;
   close up they are as big as they really are, with their shadow on the ground.
 - **On the real runway.** Landings touch down on the runway's centreline, take-offs roll along it and lift off,
@@ -150,9 +156,10 @@ opening hours or the next departures, and get a route there. No ads, no cookies,
   open "Today's flights": every flight it made today drawn on the map, the airports with their times, the flight under
   way in its airline's colour. Tap a flight for its times; tap the live one to follow it.
 - **Fly along**, behind it, beside it or from its cockpit: a 3D flight deck for 17 aircraft families, from the A320 and
-  737 to the 787, A350, 747 and A380, the ATR, the Dash 8 and the Cessna, with the instruments moving live (speed
-  and Mach as the aircraft reports them, the selected altitude, the radio altitude, an ILS worked out from the
-  runway's geometry, the navigation display as a moving map) and the light following the sun. With the sound on: the
+  737 to the 787, A350, 747 and A380, the ATR, the Dash 8 and the Cessna, with collimated green HUDs (A350, 787, A220
+  and 737 MAX), live instruments (speed and Mach as the aircraft reports them, selected and radio altitude, ILS worked
+  out from the runway's geometry, moving-map navigation display), sculpted type-specific yokes/sidesticks, dual MCDUs,
+  sunlight patches through the windows and warm night backlighting. With the sound on: the
   engines per type, the altitude callouts, the radio before take-off and the cabin's announcements. A wheel or a pinch
   zooms out, the aircraft staying in the middle.
 - The positions come from the community ADS-B networks adsb.fi and adsb.lol through one small relay, which asks only
@@ -202,7 +209,7 @@ opening hours or the next departures, and get a route there. No ads, no cookies,
 | [maps.nenaj.at](https://maps.nenaj.at) | the start page: the whole world, opening over your country. A globe that flattens as you zoom in, aircraft everywhere, all of Austria with about 182,000 places in 56 kinds; pick countries and they become one island, or line them up to compare their true sizes |
 | [maps.nenaj.at/wien](https://maps.nenaj.at/wien) | Vienna with about 20,700 places, live departures and public transport trips with real-time data |
 | [linz](https://maps.nenaj.at/linz) · [graz](https://maps.nenaj.at/graz) · [salzburg](https://maps.nenaj.at/salzburg) · [innsbruck](https://maps.nenaj.at/innsbruck) · [klagenfurt](https://maps.nenaj.at/klagenfurt) · [stpoelten](https://maps.nenaj.at/stpoelten) · [bregenz](https://maps.nenaj.at/bregenz) · [eisenstadt](https://maps.nenaj.at/eisenstadt) | the capital of every Austrian state, each with all its places |
-| [helsinki](https://maps.nenaj.at/helsinki) · [oslo](https://maps.nenaj.at/oslo) · [london](https://maps.nenaj.at/london) · [zagreb](https://maps.nenaj.at/zagreb) | public transport live, in the city's own colours |
+| [berlin](https://maps.nenaj.at/berlin) · [helsinki](https://maps.nenaj.at/helsinki) · [oslo](https://maps.nenaj.at/oslo) · [london](https://maps.nenaj.at/london) · [prag](https://maps.nenaj.at/prag) · [amsterdam](https://maps.nenaj.at/amsterdam) · [toronto](https://maps.nenaj.at/toronto) · +116 more | 124 live transit cities worldwide, in each operator's own colours (browse all in the Live Transit drawer) |
 | [maps.nenaj.at/deutschland](https://maps.nenaj.at/deutschland) · [/rom](https://maps.nenaj.at/rom) | every country as an island at its own address, every capital seen from above (the English names work too: /germany, /rome) |
 
 Every map speaks 53 languages, from Albanian to Vietnamese (it follows your browser, or add `?lang=ja`). Country and city
@@ -395,9 +402,9 @@ the ones behind the current view first (the list is [`site/sources.mjs`](site/so
   [pfaedle](https://github.com/ad-freiburg/pfaedle) (the courses © OpenStreetMap contributors, ODbL; the built files
   under the ODbL). Each build lists its sources in `SOURCES.txt` beside the data; see `docs/trains-europe.md`.
 - Worldwide live transit departures, live vehicles (outside local rail-snapped feeds), transit routing outside Austria,
-  and bike/e-scooter/moped sharing (GBFS): [`prod.cuzimmartin.dev`](https://prod.cuzimmartin.dev/) by
-  [@martiinhier](https://x.com/martiinhier) (polite client-side TTL caching, debouncing, and grid-snapped queries so
-  concurrent visitors share upstream Redis cache entries; see [docs/upstream-limits.md](docs/upstream-limits.md)).
+  bike/e-scooter/moped sharing (GBFS) and station photo lookup: [`prod.cuzimmartin.dev`](https://prod.cuzimmartin.dev/) by
+  [@martiinhier](https://x.com/martiinhier), routed exclusively through `api.nenaj.at` (shared server-side caching,
+  pacing and grid-snapped queries so visitor IPs never reach upstream; see [docs/upstream-limits.md](docs/upstream-limits.md)).
 - Station photos from [Wikimedia Commons](https://commons.wikimedia.org/) and [railway-stations.org](https://railway-stations.org/),
   found through the same service. Each photo keeps its own licence. The station's card gives the credit and links
   to the file page and the licence.
