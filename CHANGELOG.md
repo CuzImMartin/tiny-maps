@@ -24,6 +24,36 @@ How to keep this file current:
   deploy.
 -->
 
+## 2026-12-13
+
+<!-- highlights
+big de: Realistisch: 12 Baustile mit echten 3D-Dächern (Walm-, Sattel-, Mansard- und Pultdächer, Kamine, Dachaufbauten) – kaum zwei Nachbarhäuser schauen gleich aus
+    en: Realistic: 12 architectural styles with true 3D roofs (hip, gable, mansard and shed roofs, chimneys and rooftop details) so neighbouring houses look genuinely distinct
+big de: 3D-Flugzeuge, Cockpits mit echtem HUD, Führerstände und Live-Öffis auf 1:1-Detailniveau aufgerüstet
+    en: 3D aircraft, flight decks with collimated HUDs, transit cabs and live vehicles upgraded with fine real-world detail
+de: Alle weltweiten Öffi- und Bahnhofsfoto-Abfragen laufen über unseren eigenen Server – externe Dienste sehen deine IP-Adresse nie
+    en: All worldwide transit and station-photo lookups run through our own server so upstream services never see your IP address
+-->
+
+Major visual upgrade across the Realistic look, all 3D aircraft and cockpits, and all 3D transit vehicles, cabs and trains, plus server-side privacy proxying for global transit lookups.
+
+**Maps**
+- Realistic look (`Realistisch`): expanded from 5 to 12 regionally weighted architectural styles (Gründerzeit, Art Nouveau, Baroque, red-brick/loft, Gemeindebau, post-war modernist, stone and timber, glass towers, alpine chalets, Mediterranean and low halls) with per-house variation in bay widths, storeys, shutters, striped awnings, shopfronts and night room lighting.
+- Realistic roofs: true 3D pitched, hipped, half-hipped, mansard and shed roofs alongside parapet flat roofs, complete with terracotta tile, slate, zinc, copper, chimneys, skylights and rooftop plant rooms, locked smoothly to 3D terrain elevation while zooming.
+
+**Aircraft & Cockpits**
+- 3D aircraft exteriors: metallic intake lips, swept fan blades and spinners, serrated chevron exhaust nozzles (787, 737 MAX, 747-8), flat-bottom 737 inlets, sculpted flap-track fairings, accurate winglet spans, satcom radomes, antennas, APU exhausts, detailed multi-wheel bogie landing gear, and model-aligned navigation and tail-logo lights.
+- 3D flight decks: collimated green HUD combiners on the A350, 787, A220 and 737 MAX, sunlight patches through window frames, Airbus eye-reference alignment balls, wipers, grab handles, illuminated FCU/MCP buttons, raised MCDUs, striped Airbus pitch-trim wheels, type-specific yokes and sidesticks, 3D rudder pedals, and bolstered flight-deck seats.
+
+**Public transport & Trains**
+- 3D trams, buses, U-Bahn and European trains: sculpted noses, detailed bogies with springs/dampers/third-rail shoes and dished road wheels, roof AC grilles, dual locomotive pantographs with ceramic insulators and copper roof busbars, ribbed bending bellows, and sun-driven warm cabin lighting with 3-white/2-red train lamps.
+- 3D driver's cabs and passenger rooms: upgraded desks and displays across Flexity, ULF, E2, U-Bahn V and X, Citaro, Railjet, Taurus, Cityjet and Talent (including PZB lamp blocks, kN bars, EBuLa timetable screens, GSM-R radio handsets, illuminated door buttons and switch banks), plus rounded seats, hand-straps and warm night lighting inside passenger rooms.
+
+**Privacy & Fixes**
+- Worldwide GTFS/GBFS live vehicles, departures, journeys, bike share and station-photo lookups now go exclusively through our own API relay with shared server-side caching, so visitor IP addresses never reach external transit APIs; station-photo credit and licence links are host-allowlisted.
+- Fixed iOS Safari auto-zoom when tapping the search field in the Live Transit Cities drawer, and kept the sheet cleanly above the on-screen keyboard.
+- Fixed cab-car-first ordering on push-pull trains and a pre-existing window-corner gap in the E-Jet flight deck.
+
 ## 2026-12-12
 
 <!-- highlights
