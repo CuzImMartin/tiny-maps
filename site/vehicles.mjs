@@ -2334,7 +2334,7 @@ export function startVehicles(map, maplibregl, T, { colour, now, onTap, beforeId
       // (on the course the model stands on: a bus in its own lane)
       const [x, y] = courseAt(p, front + 0.8, q.along), [ax, ay] = courseAt(p, front + 30, q.along);
       // (a train's driver sits higher: about 3.2 m over the rail in a Cityjet or a Taurus)
-      return { lng: x, lat: y, alt: (q.under ? 0 : liftAt(p, front)) + (p.kind === "bus" ? 2.3 : p.cat ? 3.2 : 2.7),
+      return { lng: x, lat: y, alt: (q.under ? 0 : liftAt(p, front)) + terrAt(x, y) + (p.kind === "bus" ? 2.3 : p.cat ? 3.2 : 2.7),
                bearing: (Math.atan2((ax - x) * kxAt(y), (ay - y) * ky) * 180) / Math.PI, under: q.under };
     },
     // the side view of a vehicle (app.js): its middle on its course, the height of its track there (on a viaduct up

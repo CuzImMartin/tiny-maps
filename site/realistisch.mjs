@@ -388,11 +388,12 @@ const mercY = (lat) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * R) / 2)) / Ma
 // the kinds of ground that carry trees: layer, fixed Mercator cell size (approx real metres * 1.5 at 48°N), keep fraction, subclass filter
 const TREED = [["wald", 14.0, 0.80, null], ["wiese", 22.5, 0.50, /^(park|garden|village_green|recreation_ground)$/], ["friedhof", 21.5, 0.46, null]];
 const TREES = { 60: [1200, 600], 30: [700, 420] };   // (how many at most, within how many physical metres)
+const TREES_CAB = { 60: [360, 230], 30: [220, 180] }; // street-level cab/side view: trees past ~220 m are occluded by buildings
 
 function makeTrees(map, { tier, state }) {
   let gl, prog, vao, inst, mesh, leafTex = null, count = 0, anchor = null, builtAt = [1e9, 1e9], builtN = -1, lastTry = 0, lastPlant = 0;
   const m64 = new Float64Array(16), m32 = new Float32Array(16);
-  const wanted = () => { const q = TREES[tier()]; return q && state.on && !state.fly && !state.cool() && map.getZoom() >= 15.2 && map.getPitch() >= 35 ? q : null; };
+  const wanted = () => { const q = (state.view === "ego" || state.view === "side" ? TREES_CAB : TREES)[tier()]; return q && state.on && !state.fly && !state.cool() && map.getZoom() >= 15.2 && map.getPitch() >= 35 ? q : null; };
   function plant(now = performance.now()) {
     const q = wanted();
     if (!q || !gl) { count = 0; return; }
@@ -883,8 +884,10 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     if (tNow - movedAt < 250) return;
     movedAt = tNow;
     // flying along (the map's zoom is the camera's distance to the aircraft there, see miniatur.mjs) and to save
-    // power: one photo at every zoom, at half its resolution (a quarter of the tiles)
-    const single = !!state.fly || low();
+    // power: one photo at every zoom, at half its resolution (a quarter of the tiles).
+    // In cab/side view (ego/side): drop the redundant 256px real-ortho layer and use 512px real-ortho-far (4x fewer
+    // tiles) toward the horizon while keeping sharp 15cm real-ortho-wien right on Vienna's streets.
+    const single = !!state.fly || low(), cabView = state.view === "ego" || state.view === "side";
     const z = map.getZoom(), b = map.getBounds(), over = (r) => b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3];
     const inside = (r) => b.getWest() >= r[0] && b.getEast() <= r[2] && b.getSouth() >= r[1] && b.getNorth() <= r[3];
     // Avoid fetching hidden lower-resolution raster layers once completely covered by Vienna's orthophoto.
@@ -892,10 +895,10 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     // cities (Bratislava, Hungary, Czechia, Bavaria, South Tyrol, Slovenia) and high-pitch cockpit views need S2 underneath.
     const wienOpaque = !single && !state.view && map.getPitch() <= 65 && z >= WIEN_FROM + 0.9 && inside([16.21, 48.13, 16.53, 48.29]);
     if (world) vis("real-s2", "visible");
-    vis("real-ortho", single || wienOpaque ? "none" : "visible"); vis("real-ortho-wien", single ? "none" : "visible");
+    vis("real-ortho", single || cabView || wienOpaque ? "none" : "visible"); vis("real-ortho-wien", single ? "none" : "visible");
     // keep coarser photo layers underneath as seamless fallbacks so loading high-zoom tiles never exposes green gaps
-    range("real-ortho-far", 7.9, single ? 24 : NEAR + 1.5);
-    if (!single && !wienOpaque) range("real-ortho", NEAR, 24);
+    range("real-ortho-far", 7.9, single || cabView ? 24 : NEAR + 1.5);
+    if (!single && !cabView && !wienOpaque) range("real-ortho", NEAR, 24);
     tell({ at: !world || (z >= 7.9 && over(AT)), wien: !single && z >= WIEN_FROM && over(WB), s2: world && (!!state.fly || z >= 5.5), bm: world && !state.fly && z < 7.2, nat: [],
       dem: state.terrain });
     if (lidsKeyed !== keyed()) restyle();
@@ -907,7 +910,13 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     if (!e.tile) return;
     for (const [id] of TREED) { if (map.getLayer(id)?.source === e.sourceId) { state.fresh = true; return; } }
   };
-  const onDayMove = () => daylight(false);
+  let dayMovedAt = 0;
+  const onDayMove = () => {
+    const t = performance.now();
+    if ((state.view === "ego" || state.view === "side") && t - dayMovedAt < 5000) return;
+    dayMovedAt = t;
+    daylight(false);
+  };
   function add() {
     sky0 = map.getSky?.() ?? null; light0 = map.getLight?.() ?? null;
     if (world && !map.getSource("real-bm")) {
@@ -982,7 +991,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     national: [],
     // which view the camera is in: "ego" (a driver's cab or the vehicle's front), "side", or none; and whether it
     // flies along with an aircraft (false, "chase", "cockpit"): the sky's haze, the photos' layers and the terrain follow
-    view(v) { v = v || null; if (v === state.view) return; state.view = v; if (state.on) { if (lidsKeyed !== keyed()) restyle(); daylight(); fas.sync(); map.triggerRepaint(); } },
+    view(v) { v = v || null; if (v === state.view) return; state.view = v; if (state.on) { if (lidsKeyed !== keyed()) restyle(); movedAt = 0; onMove(); daylight(); trees.replant(); fas.sync(); map.triggerRepaint(); } },
     fly(v) { v = v || false; if (v === state.fly) return; const was = !!state.fly; state.fly = v; if (!v) state.fogOff = false; if (state.on) { if (was !== !!v) { restyle(); terrain(); onWalls(); } onMove(); daylight(); fas.sync(); map.triggerRepaint(); } },
     cockpitFog(on) { const off = !on; if (off === state.fogOff) return; state.fogOff = off; if (state.on && state.fly) applySky(); },
     // how many metres the camera and the aircraft are lifted by while the terrain is on (0 otherwise): the land's height

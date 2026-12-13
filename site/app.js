@@ -6875,6 +6875,7 @@ function announceStop(v, k) {
 }
 function startRide(v) {
   if (riding || !vehOf(v.key)?.ride) return;
+  if (flying) stopFly(true);
   stopFollow();
   // the announcements need sound: opened inside the tap on Mitfahren (iOS plays nothing that a tap did not open, and
   // only as playback also with the ringer switch on silent), the voice loaded at once instead of at the first stop.
@@ -6965,7 +6966,7 @@ function startRide(v) {
         // (the eye at 3 m at least: lower down, MapLibre's choice of tiles for a view that flat sometimes left the
         // ground in front empty, the picture's own colour under the houses; not in a driver's cab, whose eye is the driver's)
         const alt = riding.cab ? c.alt : Math.max(3, c.alt), cb = riding.bear + (riding.lookB || 0), cp = 84 + (riding.lookP || 0) + (riding.cab?.rest || 0);
-        rideCam(riding, [c.lng, c.lat, alt, cb, cp], () => map.jumpTo(map.calculateCameraOptionsFromCameraLngLatAltRotation([c.lng, c.lat], alt, cb, cp)));
+        rideCam(riding, [c.lng, c.lat, alt, cb, cp], () => map.jumpTo(eyeCam(c.lng, c.lat, alt, cb, cp)));
       } else {
         riding.cam = null;
         // (on the phone the card covers the lower part of the map: the vehicle in the middle of the part above it. The
@@ -7027,7 +7028,7 @@ function sideCam(r, now, dt) {
   // (towards the vehicle's middle, 1.6 m up)
   const pitch = Math.max(0, Math.min(89, 90 - ((Math.atan2(E - 1.6, D) + Math.atan2(pad / 2, f)) * 180) / Math.PI + (r.lookP || 0)));
   const sb = r.sbear - 90 * g + (r.lookB || 0);
-  rideCam(r, [c.lng, c.lat, c.alt, sb, pitch], () => map.jumpTo({ ...map.calculateCameraOptionsFromCameraLngLatAltRotation([c.lng, c.lat], c.alt, sb, pitch), padding: { top: 0, bottom: 0, left: 0, right: 0 } }));
+  rideCam(r, [c.lng, c.lat, c.alt, sb, pitch], () => map.jumpTo({ ...eyeCam(c.lng, c.lat, c.alt, sb, pitch), padding: { top: 0, bottom: 0, left: 0, right: 0 } }));
 }
 // (the room beside it: the houses on either side, along lines from its middle out to where the camera would stand,
 // there and from 16 m behind to 32 m ahead (the camera moves on with it: a house coming up lifts it in time, a cross
@@ -7186,6 +7187,27 @@ function egoSmooth(r, at, now) {
 // the ride's camera, placed only where it changed: at a stop the vehicle stands and so does the camera, and placing it
 // again drew the whole map anew for the same picture (as following leaves it, see followStep). A hand or an ease
 // moving the map: placed as before. sig: where and how it looks, the first two in degrees
+// Camera options for an eye at (lng, lat, alt) looking along (bearing, pitch). Computes center, elevation and zoom
+// directly instead of MapLibre's calculateCameraOptionsFromCameraLngLatAltRotation, which falls back to 10 km distance
+// (launching the cab ~2.7 km into the sky) whenever 3D terrain uphill or a prior flight leaves center elevation >= alt.
+function eyeCam(lng, lat, alt, bearing, pitch) {
+  const R = Math.PI / 180, br = bearing * R, pr = pitch * R, cl = Math.cos(lat * R);
+  const gnd = map.getTerrain?.() ? (map.queryTerrainElevation?.([lng, lat]) ?? 0) : 0;
+  const hEye = Math.max(1.5, alt - (Number.isFinite(gnd) ? gnd : 0));
+  const H = map.getCanvas().clientHeight || 800;
+  const cd = 0.5 / Math.tan(((map.getVerticalFieldOfView?.() || 36.87) * R) / 2);
+  const k = (cd * H * 40075016.686 * cl) / 512;
+  const maxZ = Math.min(23.95, map.getMaxZoom?.() || 24);
+  const D = Math.max(k / 2 ** maxZ, Math.min(120, hEye / Math.max(0.02, Math.cos(pr))));
+  const horiz = D * Math.sin(pr);
+  return {
+    center: [lng + (Math.sin(br) * horiz) / (111320 * cl), lat + (Math.cos(br) * horiz) / 111320],
+    elevation: alt - D * Math.cos(pr),
+    zoom: Math.log2(k / D),
+    bearing,
+    pitch,
+  };
+}
 function rideCam(r, sig, place) {
   const was = r.sent;
   if (was && !map.isMoving() && was.length === sig.length && sig.every((x, i) => Math.abs(x - was[i]) < (i < 2 ? 1e-9 : 1e-3))) return;
@@ -7199,7 +7221,9 @@ function rideCam(r, sig, place) {
    when saving power, and never more than about 8 million pixels */
 let egoRatio = 0;
 function egoSharp(on) {
-  const want = on && localStorage.getItem("tv-fps") !== "eco" && !saveData() && !cool();
+  // Realistisch already uses mipmapped anisotropic facade textures and has no chroma-key roof pass in ego/side:
+  // skip the 1.5x (2.25x pixel count, up to 8.3 MP) Miniatur supersampling so cab FPS stays smooth.
+  const want = on && !real?.on && localStorage.getItem("tv-fps") !== "eco" && !saveData() && !cool();
   if (!want) { if (egoRatio) { try { map.setPixelRatio(egoRatio); } catch {} egoRatio = 0; } return; }
   const base = egoRatio || map.getPixelRatio(), c = map.getCanvasContainer();
   const r = Math.min(base * 1.5, 3, Math.sqrt(8.3e6 / Math.max(1, c.clientWidth * c.clientHeight)));
@@ -7293,9 +7317,20 @@ function setView(view) {
   // the cab"), nothing moves or zooms the camera away from the vehicle (the wheel moves the side view nearer or
   // further); "Von oben" or getting off gives the map back
   riding.free = false; riding.lookB = 0; riding.lookP = 0; riding.cam = null; riding.sbear = null; riding.room = null; riding.sideNow = null; riding.sideEye = null; riding.sideFlip = false; riding.sideT0 = null; $("rideRecenter").hidden = true;
-  if (low !== (was !== "top")) for (const h of ["dragPan", "dragRotate", "scrollZoom", "touchZoomRotate", "touchPitch", "doubleClickZoom", "boxZoom"]) {
-    // (back from the cab or the side: the zoom round the middle again, see startRide)
-    if (low) map[h]?.disable(); else map[h]?.enable(h === "scrollZoom" || h === "touchZoomRotate" ? { around: "center" } : undefined);
+  if (low !== (was !== "top")) {
+    if (low) {
+      riding.clamp = map.getCenterClampedToGround?.() ?? true;
+      riding.cancelZoom = map.cancelPendingTileRequestsWhileZooming;
+      map.setCenterClampedToGround?.(false);
+      map.cancelPendingTileRequestsWhileZooming = false;
+    } else {
+      map.setCenterClampedToGround?.(riding.clamp ?? true);
+      if (riding.cancelZoom !== undefined) map.cancelPendingTileRequestsWhileZooming = riding.cancelZoom;
+    }
+    for (const h of ["dragPan", "dragRotate", "scrollZoom", "touchZoomRotate", "touchPitch", "doubleClickZoom", "boxZoom"]) {
+      // (back from the cab or the side: the zoom round the middle again, see startRide)
+      if (low) map[h]?.disable(); else map[h]?.enable(h === "scrollZoom" || h === "touchZoomRotate" ? { around: "center" } : undefined);
+    }
   }
   real?.view(low ? view : null);
   if (low) {
@@ -7306,7 +7341,7 @@ function setView(view) {
     }
     camLimits();
   } else {
-    map.jumpTo({ pitch: 55, zoom: riding.zoom });
+    map.jumpTo({ pitch: 55, zoom: riding.zoom, ...(map.getTerrain?.() ? {} : { elevation: 0 }) });
     camLimits();
     if (riding.sky !== undefined && !real?.on) try { map.setSky(riding.sky); } catch {}
   }
@@ -14194,6 +14229,7 @@ async function applyLook() {
     // (Realistisch brings the streets and facades close up with it, and takes them along when it goes)
     if (!bodenOn()) boden?.off(); else if (boden) boden.apply(); else maybeBoden();
     applyTerrain3d();
+    if (riding?.ego || riding?.side) egoSharp(true);
   };
   // (the style's own layers are there from its first load on; isStyleLoaded is false again while any source loads)
   if (map.getLayer("block")) go(); else map.once("load", go);

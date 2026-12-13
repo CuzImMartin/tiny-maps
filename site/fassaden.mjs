@@ -1020,13 +1020,20 @@ export function makeFassaden(map, { state, low, keyed, sharp = () => false, bkm 
     clearTimeout(tileTimer);
     tileTimer = setTimeout(sync, 260);
   };
-  let moveTimer = 0;
+  let moveTimer = 0, lastScanPos = null;
   const onMove = () => {
-    dirtyTiles = true;
+    const c = map.getCenter(), z = map.getZoom(), inCab = state.view === "ego" || state.view === "side";
+    const moved = lastScanPos ? Math.hypot((c.lng - lastScanPos.lng) * 111320 * Math.cos(c.lat * R), (c.lat - lastScanPos.lat) * 111320) : 1e9;
+    const zDiff = lastScanPos ? Math.abs(z - lastScanPos.z) : 99;
+    // In ego/side rideStep fires jumpTo->moveend every frame; only rescan OMT building features when the vehicle
+    // actually moved > 70 m (or a new tile arrived via onTile), instead of 4x/sec on the main thread.
+    const minMove = inCab ? 70 : 35, minMs = inCab ? 1200 : 280;
+    if (moved < minMove && zDiff < 0.35 && !dirtyTiles) return;
+    if (moved >= minMove || zDiff >= 0.35) { dirtyTiles = true; lastScanPos = { lng: c.lng, lat: c.lat, z }; }
     clearTimeout(moveTimer);
     const dt = performance.now() - syncAt;
-    if (dt > 240) sync();
-    else moveTimer = setTimeout(sync, 250 - dt);
+    if (dt > minMs) sync();
+    else moveTimer = setTimeout(sync, minMs - dt);
   };
 
   const layer = { id: "real-fassaden", type: "custom", renderingMode: "3d",
@@ -1054,6 +1061,33 @@ export function makeFassaden(map, { state, low, keyed, sharp = () => false, bkm 
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex0);
       let fading = false, drawn = 0;
+      // Precompute per-cell transform, camera eye and frustum planes ONCE per frame instead of 3x (wall/roof/foot).
+      const ter = !!map.getTerrain(), ego = state.view === "ego";
+      const maxFar = ego ? 1200 : near ? 1800 : Infinity;
+      const visCells = [];
+      for (const c of cells.values()) {
+        const m = c.mesh;
+        if (!m) continue;
+        const ax = c.ax / EARTH, ay = -c.ay / EARTH;
+        const gNow = ter && c.lng != null ? elevAt(c.lng, c.lat) : 0;
+        const dz = ter ? (gNow - (c.g0 || 0)) / (EARTH * c.cl) : 0;
+        for (let i = 0; i < 16; i++) m64[i] = M[i];
+        for (let i = 0; i < 4; i++) m64[12 + i] = M[i] * ax + M[4 + i] * ay + M[8 + i] * dz + M[12 + i];
+        if (m64[15] + Math.hypot(m64[3], m64[7]) * (900 / (EARTH * c.cl)) + Math.abs(m64[11]) * ((m.maxH || 120) / (EARTH * c.cl)) < 0) continue;
+        const a0 = m64[0], a1 = m64[4], a2 = m64[8], a3 = m64[12], b0 = m64[1], b1 = m64[5], b2 = m64[9], b3 = m64[13], c0 = m64[3], c1 = m64[7], c2 = m64[11], c3 = m64[15];
+        const det = a0 * (b1 * c2 - b2 * c1) - a1 * (b0 * c2 - b2 * c0) + a2 * (b0 * c1 - b1 * c0) || 1e-30;
+        const ex = (-a3 * (b1 * c2 - b2 * c1) + a1 * (b3 * c2 - b2 * c3) - a2 * (b3 * c1 - b1 * c3)) / det;
+        const ey = (-a0 * (b3 * c2 - b2 * c3) + a3 * (b0 * c2 - b2 * c0) - a2 * (b0 * c3 - b3 * c0)) / det;
+        const ez = (-a0 * (b1 * c3 - b3 * c1) + a1 * (b0 * c3 - b3 * c0) - a3 * (b0 * c1 - b1 * c0)) / det;
+        const far = Math.hypot(ex, ey) * EARTH * c.cl;
+        if (far > maxFar) continue;
+        const kE = 1 / EARTH, kZ = 1 / (EARTH * c.cl);
+        const X = [a0 * kE, -a1 * kE, a2 * kZ, a3], Y = [b0 * kE, -b1 * kE, b2 * kZ, b3], Wr = [c0 * kE, -c1 * kE, c2 * kZ, c3];
+        const fade = c.born ? Math.min(1, (now - c.born) / 340) : 1;
+        if (fade < 1) fading = true; else c.born = 0;
+        const mat = new Float32Array(m64);
+        visCells.push({ c, m, mat, ex, ey, ez, far, fade, X, Y, Wr });
+      }
       // (from a cab only the low tops are in sight; the strips at the walls' feet from street level and a little above)
       const z = map.getZoom(), foot = near ? 1 : z >= 17 ? 0.6 * Math.min(1, (z - 17) / 0.8) : 0;
       for (const P of foot > 0 ? [wallP, roofP, footP] : [wallP, roofP]) {
@@ -1072,55 +1106,27 @@ export function makeFassaden(map, { state, low, keyed, sharp = () => false, bkm 
         gl.uniform1f(P.u.u_night, night);
         if (P.u.u_key) gl.uniform1f(P.u.u_key, P === footP ? foot : key);
         if (P.u.u_near) gl.uniform1f(P.u.u_near, near ? 1 : 0);
-        const ter = !!map.getTerrain();
-        for (const c of cells.values()) {
-          const m = c.mesh;
-          if (!m) continue;
-          const ax = c.ax / EARTH, ay = -c.ay / EARTH;
-          const gNow = ter && c.lng != null ? elevAt(c.lng, c.lat) : 0;
-          const dz = ter ? (gNow - (c.g0 || 0)) / (EARTH * c.cl) : 0;
-          for (let i = 0; i < 16; i++) m64[i] = M[i];
-          for (let i = 0; i < 4; i++) m64[12 + i] = M[i] * ax + M[4 + i] * ay + M[8 + i] * dz + M[12 + i];
-          // (a cell wholly behind the camera: w, the depth along the view, below 0 for all of its 900 m round & altitude)
-          if (m64[15] + Math.hypot(m64[3], m64[7]) * (900 / (EARTH * c.cl)) + Math.abs(m64[11]) * ((m.maxH || 120) / (EARTH * c.cl)) < 0) continue;
-          // where the camera stands, from the view's own matrix (the point it maps to no place on the screen: x, y
-          // and w all 0), in metres from the cell's anchor: the same in every projection and with any padding
-          const a0 = m64[0], a1 = m64[4], a2 = m64[8], a3 = m64[12], b0 = m64[1], b1 = m64[5], b2 = m64[9], b3 = m64[13], c0 = m64[3], c1 = m64[7], c2 = m64[11], c3 = m64[15];
-          const det = a0 * (b1 * c2 - b2 * c1) - a1 * (b0 * c2 - b2 * c0) + a2 * (b0 * c1 - b1 * c0) || 1e-30;
-          const ex = (-a3 * (b1 * c2 - b2 * c1) + a1 * (b3 * c2 - b2 * c3) - a2 * (b3 * c1 - b1 * c3)) / det;
-          const ey = (-a0 * (b3 * c2 - b2 * c3) + a3 * (b0 * c2 - b2 * c0) - a2 * (b0 * c3 - b3 * c0)) / det;
-          const ez = (-a0 * (b1 * c3 - b3 * c1) + a1 * (b0 * c3 - b3 * c0) - a3 * (b0 * c1 - b1 * c0)) / det;
-          // (from street level the haze has closed the view after two kilometres; the shade at the walls' feet shows
-          // only close by)
-          const far = Math.hypot(ex, ey) * EARTH * c.cl;
-          if ((near && far > 2100) || (P === footP && far > 1300)) continue;
-          m32.set(m64);
-          gl.uniformMatrix4fv(P.u.u_m, false, m32);
+        for (const vc of visCells) {
+          const { c, m, mat, ex, ey, ez, far, fade, X, Y, Wr } = vc;
+          if (P === footP && far > (ego ? 320 : 1300)) continue;
+          if (P === roofP && ego && m.n < 9000 && far > 480) continue;
+          gl.uniformMatrix4fv(P.u.u_m, false, mat);
           gl.uniform1f(P.u.u_mpm, 1 / (EARTH * c.cl));
           gl.uniform1f(P.u.u_cl, c.cl);
           gl.uniform3f(P.u.u_cam, ex * EARTH, -ey * EARTH, ez * EARTH * c.cl);
-          const fade = c.born ? Math.min(1, (now - c.born) / 340) : 1;
-          if (fade < 1) fading = true; else c.born = 0;
           gl.uniform1f(P.u.u_fade, fade);
-          // a piece of the cell is drawn when the view holds any of it: its middle against the view's four sides
-          // and the camera's own plane, each pushed out by the piece's reach (clip space: -w < x, y < w)
-          const kE = 1 / EARTH, kZ = 1 / (EARTH * c.cl);
-          const X = [a0 * kE, -a1 * kE, a2 * kZ, a3], Y = [b0 * kE, -b1 * kE, b2 * kZ, b3], Wr = [c0 * kE, -c1 * kE, c2 * kZ, c3];
           const side = (q, sx, sy) => { const p0 = Wr[0] + sx * X[0] + sy * Y[0], p1 = Wr[1] + sx * X[1] + sy * Y[1], p2 = Wr[2] + sx * X[2] + sy * Y[2]; return p0 * q.x + p1 * q.y + p2 * q.h * 0.5 + Wr[3] + sx * X[3] + sy * Y[3] + Math.hypot(p0, p1, p2) * (q.r + q.h * 0.5); };
           const seen = (q) => side(q, 0, 0) > 0 && side(q, 1, 0) > 0 && side(q, -1, 0) > 0 && side(q, 0, 1) > 0 && side(q, 0, -1) > 0;
-          // (a small cell, as the tiles' houses make them: one call for each of its three, where any of it is in the view)
           const cellAll = m.maxH > 120 ? { x: 0, y: 0, r: 1000, h: m.maxH } : ALL;
           if (m.n < 9000) {
             if (!seen(cellAll)) continue;
             if (P === wallP) { gl.bindVertexArray(m.wall); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m.n); drawn++; }
-            else if (P === footP) { if (m.fn && fade >= 1 && far < 1100) { gl.bindVertexArray(m.foot); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m.fn); drawn++; } }
+            else if (P === footP) { if (m.fn && fade >= 1 && far < (ego ? 280 : 1100)) { gl.bindVertexArray(m.foot); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m.fn); drawn++; } }
             else { const rn = ez * EARTH * c.cl > 9 || far < 450 ? m.rn : m.lowN; if (rn) { gl.bindVertexArray(m.rvao); gl.drawArrays(gl.TRIANGLES, 0, rn); drawn++; } }
             continue;
           }
-          // (from street level piece by piece; from above the cell as a whole, where any of it is in the view)
           if (!near && P !== footP) {
             if (!seen(cellAll)) continue;
-            // (all of its pieces in the view: one call; else only those that are)
             if (P === wallP) {
               let all = true;
               for (const q of m.w) if (!(q.on = seen(q))) all = false;
@@ -1130,17 +1136,14 @@ export function makeFassaden(map, { state, low, keyed, sharp = () => false, bkm 
             continue;
           }
           if (P === wallP) { for (const q of m.w) if (seen(q)) { gl.bindVertexArray(q.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, q.n); drawn++; } }
-          // (the shade at the walls' feet and, from street level, the low tops: only what is close by)
           const cx = ex * EARTH, cy = -ey * EARTH, close = (q, d) => Math.hypot(q.x - cx, q.y - cy) * c.cl - q.r < d;
           if (P === wallP) { /* drawn above */ }
-          else if (P === footP) { if (fade >= 1) for (const q of m.f) if (close(q, 650) && seen(q)) { gl.bindVertexArray(q.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, q.n); drawn++; } }
+          else if (P === footP) { if (fade >= 1) for (const q of m.f) if (close(q, ego ? 240 : 650) && seen(q)) { gl.bindVertexArray(q.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, q.n); drawn++; } }
           else {
             gl.bindVertexArray(m.rvao);
-            for (const q of m.low) if ((!near || close(q, 900)) && seen(q)) { gl.drawArrays(gl.TRIANGLES, q.first, q.n); drawn++; }
-            // (the tops above 7 m only when the camera is high enough to see one: not from a cab or beside a vehicle
-            // at street level, but from the side view where it looks down)
+            for (const q of m.low) if ((!near || close(q, ego ? 420 : 900)) && seen(q)) { gl.drawArrays(gl.TRIANGLES, q.first, q.n); drawn++; }
             const up = ez * EARTH * c.cl > 9;
-            for (const q of m.high) if ((up || close(q, 260)) && seen(q)) { gl.drawArrays(gl.TRIANGLES, q.first, q.n); drawn++; }
+            for (const q of m.high) if ((up || close(q, ego ? 180 : 260)) && seen(q)) { gl.drawArrays(gl.TRIANGLES, q.first, q.n); drawn++; }
           }
         }
       }
