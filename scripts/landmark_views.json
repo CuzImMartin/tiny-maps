@@ -306,5 +306,71 @@
 "bearing": 250,
 "pitch": 70,
 "path": "/wien"
+},
+{
+"id": "vie-tower",
+"at": [
+16.56169,
+48.12265
+],
+"z": 17.0,
+"bearing": 200,
+"pitch": 72,
+"path": "/"
+},
+{
+"id": "vie-terminals",
+"at": [
+16.564,
+48.12
+],
+"z": 15.3,
+"bearing": 20,
+"pitch": 60,
+"path": "/"
+},
+{
+"id": "vie-terminals-2",
+"at": [
+16.5672,
+48.1186
+],
+"z": 17.4,
+"bearing": -64,
+"pitch": 66,
+"path": "/"
+},
+{
+"id": "vie-terminals-3",
+"at": [
+16.57,
+48.118
+],
+"z": 15.0,
+"bearing": -66,
+"pitch": 78,
+"path": "/"
+},
+{
+"id": "vie-city",
+"at": [
+16.5612,
+48.1229
+],
+"z": 16.4,
+"bearing": 150,
+"pitch": 62,
+"path": "/"
+},
+{
+"id": "vie-hangars",
+"at": [
+16.5425,
+48.1272
+],
+"z": 15.8,
+"bearing": 20,
+"pitch": 58,
+"path": "/"
 }
 ]

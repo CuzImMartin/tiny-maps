@@ -159,6 +159,76 @@ windows). 24 models, 1.06 MB in all, none of it loaded up front:
 - The Goldenes Dachl (8 KB) and the Ars Electronica Center (13 KB) are smaller than the others: there is not
   more to them.
 
+## Flughafen Wien-Schwechat (2026-12-13)
+
+The airport is four models of the same kind and file format, built by `scripts/landmark_world_vie.py` (run through
+`scripts/landmarks_world.py vie-tower vie-terminals vie-city vie-hangars`), each within reach of its own anchor:
+
+| model | what | corners at |
+| --- | --- | --- |
+| `vie-tower` | the control tower and its base | 1/32 m |
+| `vie-terminals` | Terminal 3 with the Pier Nord, Terminals 1, 1A and 2, Pier West and Pier Ost, the forecourt roofs, the passenger bridges, the apron's floodlight masts, the fire station by the runway | 1/20 m (the masts stand up to 1.1 km from the anchor) |
+| `vie-city` | Parkhaus 3, 4, 7 and 8, Office Park 1 to 4, the hotels, the station's entrance, the foot and road bridges | 1/32 m |
+| `vie-hangars` | the three large hangars, Hangars 6 to 9, the General Aviation Center, the workshops around them, the fire station | 1/32 m |
+
+- **Data:** `scripts/fetch_landmarks_world.py vie` asks Overpass once for the box 48.105..48.132 N, 16.526..16.588 E
+  (`AREAS`: every building and building part, the masts, gates, stands, jet bridges and road bridges; the hangars and
+  the General Aviation Center lie west of the terminals) into `data/landmarks/world.osm.json`. The stands come from
+  `site/data/taxiways/LOWW.json`, turned back to longitude and latitude and then into each model's own metres.
+- **Buildings:** every OpenStreetMap building of 40 m² and more in a model's area is built from its parts
+  (ways and multipolygons, each part once, with the smallest building around it), else from its outline. Heights are
+  the stated `height` and `min_height`; else the levels at a storey of its kind (terminal 5 m, office 3.7 m, hotel
+  3.2 m, car park 2.9 m); else an assumed height (a hangar's eaves 15 m, 24 m for the three large ones; 7 m for an
+  untagged building). The build prints which of the three each building got. Cladding follows `building:colour` and
+  `building:material`: black is ribbed anthracite with ribbons of glass storey by storey (Terminal 3, Pier Nord),
+  glass is curtain wall, a car park is its decks, a hangar sheet metal with its door toward the taxiways.
+- **Tower:** the levels are OpenStreetMap's parts (base to 25 m, membrane to 75 m, the head's floors from 78 m, the
+  cab from 98 to 104 m); the top is set to the published 109 m. The membrane between the base's square and the
+  head is a ruled skin over rings, drawn in to a waist and turned by 40 degrees: its real cutting pattern is not
+  published, the turn is an estimate.
+- **Passenger bridges:** one at the outer end of every fixed bridge section OpenStreetMap has at the piers (parts of
+  the kind bridge, 15 m and longer, at most 6.5 m wide) and along every `aeroway=jet_bridge` line: a drum on its
+  column, two glazed telescoping sections, the drive's portal, the cab with its floor at a sill of 4.2 m. A bridge is
+  docked where a stand of `LOWW.json` with a heading lies so that the section's end is 5 to 30 m to the aircraft's
+  left, each stand taking one bridge: at the left front door of the aircraft the map parks there. Its model stands
+  with its main gear on the stand's node (`site/aircraft-shapes.mjs`: an A320's main gear 17.7 m and its first door
+  5.1 m from the nose), so the cab is 12.6 m ahead of the node and 3.6 m left of the axis. 25 of 31 dock so (walkways
+  of 8 to 34 m); six are drawn back.
+- **Materials** (`"modern": 1` in the header, read by the layer's shader; no other model sets it, and their
+  pictures are the same to the pixel as before, day and night): the palette's slots are curtain wall with mullions
+  and floor lines that mirrors the hour's sky, ribbon-window floors, ribbed cladding, metal panels, precast
+  concrete, parking decks, sheet metal, lamps and red obstruction lights; at dusk and night the halls are lit from
+  inside pane by pane, the cab glows, the lights too. The patterns fade to their mean where a pane is smaller than
+  a pixel. `key` is false: the aerial photo is never laid on these roofs.
+- **On the land's height** (`"drape": 1`): flying along, Realistisch has the land's height on, and under the airport
+  it differs by several metres (173 to 183 m in the heights' tiles). A draped model's corners are raised by the land
+  under them over the land under the anchor, from six by six heights across its box (asked for twice a second); the
+  walls start 4 m below the ground, and end at the ground on the flat map (there they showed under the models' feet).
+  Found on the way, and true of every landmark: flying along, Realistisch lifts the view of the layers that draw over
+  height 0 by the land's height under the aircraft (`lifts()` in `site/realistisch.mjs`), and the landmark layer, which
+  puts its models on the land's height itself, was lifted too: every model hung that height (about 180 m here) over
+  the ground. The layer is now left out of that lift (`realLift`), as the facades' layer is.
+- **The map's own buildings:** every outline built is in `cut` (1.5 m wider), and the tiles' numbers of the
+  buildings and parts built are in `hide`, so they are gone the moment a model is ready; the layer's look under the
+  models now also runs while a camera of its own leads (every 1.5 s), and the page asks for the layer on the way
+  when flying along started before it was loaded.
+- **Checked** (2026-12-13, sandboxed Chromium, software rendering): `scripts/landmark_shots.sh` with the six `vie-`
+  views of `scripts/landmark_views.json` in Realistisch and the game look, day and `SUN=-8,300`: no console or WebGL
+  error, no house of the tiles left under a model; a turn of 0.05 degrees changes no more of the models' pixels than
+  their edges (1.5 % of the pixels in the view along the Pier Nord, none in blocks); the three older models
+  compared (Donauturm, Schönbrunn, Staatsoper) are the same pictures as before, but for at most 15 pixels one
+  step apart that also differ between two runs of the same code. With the land's height on: from the cockpit on
+  final for runway 29 (an aircraft of the script's own, as `scripts/realistisch_shots.mjs` does it) the four models
+  are loaded and drawn; behind an A320 put on a Pier Nord stand the pier stands on the ground and a bridge reaches the
+  aircraft's left front (where the door is follows from the model's dimensions, it was not measured in the picture); no house of the tiles is left under a model there either. The pictures were compared by
+  program (model shown and hidden, pixel counts and coarse character pictures), not looked at by a person.
+- **What is rough:** OpenStreetMap names no VIP terminal, so none is singled out (the General Aviation Center is its
+  outline at an assumed 10.9 m). The hangars' heights and roof vaults are assumed, as are all heights the build
+  prints as assumed. Terminal 1's and 2's roofs are flat where OpenStreetMap gives no shape. The bridges dock for a
+  narrow-body aircraft; a longer one's door is further ahead. They dock where the map's aircraft stand, about 12 m
+  ahead of where a real one stops, so they do not lie on OpenStreetMap's own jet bridge lines at the Pier Ost. Road bridges are decks at their layer's height without
+  ramps. The facades are patterns per material, not the real axes.
+
 ## File format
 
 `<id>.bin`: `TML1`, the length of a JSON header, the header, then the arrays it points to. Corners are int16 east,

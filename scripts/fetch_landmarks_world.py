@@ -23,6 +23,11 @@ SITES = {
     "statue-of-liberty": (40.68925, -74.0445, 110), "golden-gate": (37.8199, -122.4783, 1500),
     "sydney-opera": (-33.8568, 151.2153, 150), "tokyo-tower": (35.65858, 139.74543, 70), "petronas": (3.15785, 101.7117, 110),
 }
+# a whole ensemble (an airport): south, west, north, east, with its buildings and parts, its aprons' structures
+# (towers, masts, jet bridges, gates, stands) and the bridges of its roads
+AREAS = {
+    "vie": (48.105, 16.526, 48.132, 16.588),
+}
 
 
 def query(lat, lon, r):
@@ -35,18 +40,27 @@ def query(lat, lon, r):
     return f"[out:json][timeout:40];({body});out geom;"
 
 
+def area_query(s, w, n, e):
+    b = f"({s},{w},{n},{e})"
+    keys = ['[building]', '["building:part"]', '[man_made]', '[aeroway~"terminal|hangar|gate|parking_position|jet_bridge|tower|control_tower"]',
+            '[bridge][highway]', '[railway=station]', '[amenity=parking]', '[power=tower]']
+    body = "".join(f"nwr{k}{b};" for k in keys)
+    return f"[out:json][timeout:90];({body});out geom;"
+
+
 def main():
     want = sys.argv[1:]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     data = json.load(open(OUT)) if os.path.exists(OUT) else {}
-    for site, (lat, lon, r) in SITES.items():
+    for site, where in {**SITES, **AREAS}.items():
         if (want and site not in want) or (not want and site in data):
             continue
-        req = urllib.request.Request(API, data=urllib.parse.urlencode({"data": query(lat, lon, r)}).encode(),
+        q = area_query(*where) if site in AREAS else query(*where)
+        req = urllib.request.Request(API, data=urllib.parse.urlencode({"data": q}).encode(),
                                      headers={"User-Agent": "landmark-models/1.0 (open data map)"})
         for attempt in range(3):
             try:
-                els = json.load(urllib.request.urlopen(req, timeout=60))["elements"]
+                els = json.load(urllib.request.urlopen(req, timeout=120))["elements"]
                 break
             except Exception as e:  # noqa: BLE001
                 print(site, "again:", e)

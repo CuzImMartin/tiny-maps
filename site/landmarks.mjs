@@ -11,12 +11,24 @@
 const NEAR_FROM = 16;   // the details (columns, statues, balustrades) from this zoom
 const VS = `#version 300 es
 uniform mat4 u_matrix; uniform float u_m; uniform float u_q;
+uniform float u_drape; uniform vec4 u_box; uniform float u_lift[36]; uniform float u_floor;
 in vec3 a_pos; in float a_mat;
 out vec3 v_p; flat out int v_mat;
 void main() {
   vec3 p = a_pos / u_q;
+  // (such a model's walls start below the ground, for where the land falls away under it: on the flat map they end
+  // at the ground, u_floor, or they would show under the model's foot; before v_p, the walls' patterns count from it)
+  if (u_floor > 0.5) p.z = max(p.z, 0.0);
   v_p = p; v_mat = int(a_mat + 0.5);
-  gl_Position = u_matrix * vec4(p.x * u_m, -p.y * u_m, p.z * u_m, 1.0);
+  // a model as wide as an airport on the land's height (u_drape, the model's own choice): each corner raised by
+  // the land under it over the land under the anchor, from six by six heights across the model's box
+  float up = 0.0;
+  if (u_drape > 0.5) {
+    vec2 g = clamp((p.xy - u_box.xy) * u_box.zw, 0.0, 1.0) * 5.0, c = min(floor(g), 4.0), f = g - c;
+    int i = int(c.y) * 6 + int(c.x);
+    up = mix(mix(u_lift[i], u_lift[i + 1], f.x), mix(u_lift[i + 6], u_lift[i + 7], f.x), f.y);
+  }
+  gl_Position = u_matrix * vec4(p.x * u_m, -p.y * u_m, (p.z + up) * u_m, 1.0);
 }`;
 // the light is the map's own for its extruded houses (fill-extrusion: anchored to the view, intensity 0.5), so the
 // models sit among them; the faces are flat, their direction from the screen-space slope of the surface. Facades get
@@ -26,7 +38,7 @@ const FS = `#version 300 es
 precision highp float;
 uniform vec3 u_pal[16]; uniform vec3 u_light; uniform float u_sign;
 uniform vec4 u_win; uniform vec4 u_rows[2]; uniform float u_key; uniform vec3 u_tint; uniform float u_spiel; uniform float u_alpha; uniform vec4 u_tone;
-uniform float u_real; uniform vec3 u_sun; uniform vec3 u_lightCol; uniform vec3 u_amb; uniform vec3 u_fog; uniform float u_night; uniform vec2 u_cam;
+uniform float u_real; uniform float u_modern; uniform vec3 u_sun; uniform vec3 u_lightCol; uniform vec3 u_amb; uniform vec3 u_fog; uniform float u_night; uniform vec2 u_cam;
 in vec3 v_p; flat in int v_mat; out vec4 o;
 float band(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -55,7 +67,7 @@ void main() {
   }
   // Spiel-Look: harmonize landmark stone and roofs with the map's cool light-slate houses (#AEBACB..#9FAFC4) so they
   // stand out by their architecture rather than dark grey blocks
-  if (u_spiel > 0.5) {
+  if (u_spiel > 0.5 && u_modern < 0.5) {
     if (v_mat == 0 || v_mat == 1 || v_mat == 7 || v_mat == 9 || v_mat == 10 || v_mat == 14) c = mix(c, vec3(0.84, 0.87, 0.91), 0.24);
     else if (v_mat == 2 || v_mat == 13 || v_mat == 15) c = mix(c, vec3(0.56, 0.63, 0.72), 0.25);
     else if (v_mat == 3) c = mix(c, vec3(0.42, 0.74, 0.68), 0.22);
@@ -63,7 +75,74 @@ void main() {
   // (a drawn look of one hue, Vektor's dark green: the model's colours toward it, light and dark kept)
   if (u_tone.a > 0.0) c = mix(c, u_tone.rgb * (0.24 + 0.8 * dot(c, vec3(0.299, 0.587, 0.114))), u_tone.a);
   float winLit = 0.0, glassMask = 0.0;
-  if (v_mat == 1 && wall) {
+  // a building of our time (an airport: u_modern, a model's own choice, never set for the historic ones): its palette
+  // slots read as curtain wall (4, 8 the tinted glass of a control cab), floors of ribbon windows (1: a bay, the
+  // window's width in it and the floor's height from the model's "win"), ribbed dark cladding (5), metal panels
+  // (3), precast concrete (0), parking decks (9: a parapet and the open deck over it, floor by floor), sheet metal
+  // and hangar doors (13), lamps (6) and red obstruction lights (11); the patterns fade to their mean far off
+  if (u_modern > 0.5) {
+    vec2 t = abs(N.z) < 0.999 ? normalize(vec2(-N.y, N.x)) : vec2(1.0, 0.0);
+    float u = dot(v_p.xy, t), z = v_p.z;
+    float wu = fwidth(u) * 0.7 + 1e-3, wz = fwidth(z) * 0.7 + 1e-3;
+    float fh = max(u_win.z, 2.5), fz = mod(z, fh), fl = floor(z / fh);
+    float mLit = 0.0;
+    if (wall && v_mat == 1) {
+      float far = smoothstep(0.10, 0.34, wz / fh), bay = u_win.x, x = mod(u, bay);
+      float w = band(fz, fh * 0.30, fh * 0.80, wz) * (u_win.y >= bay ? 1.0 : band(x, (bay - u_win.y) * 0.5, (bay + u_win.y) * 0.5, wu));
+      glassMask = mix(w, 0.42 * min(1.0, u_win.y / bay), far);
+      mLit = mix(w * step(0.52, hash2(vec2(floor(u / bay), fl * 1.7))), 0.2, far);
+      c = mix(c, vec3(0.15, 0.20, 0.26), glassMask);
+    } else if (wall && (v_mat == 4 || v_mat == 8)) {
+      float far = smoothstep(0.10, 0.34, wz / 4.0);
+      float frame = max(1.0 - band(mod(z, 4.0), 0.24, 3.90, wz), 1.0 - band(mod(u, 1.5), 0.05, 1.45, wu)) * (1.0 - far);
+      c = mix(c, c * 0.5 + 0.02, max(frame, 0.12 * far));
+      glassMask = 1.0 - frame;
+      mLit = v_mat == 8 ? 1.0 : mix(step(0.40, hash2(vec2(floor(u / 6.0), floor(z / 4.0) * 1.3))), 0.6, far);
+    } else if (v_mat == 4 || v_mat == 8) {
+      // (glass overhead: a skylight, a canopy, its bars)
+      float far = smoothstep(0.10, 0.34, fwidth(v_p.x) / 3.0);
+      float frame = max(1.0 - band(mod(v_p.x, 3.0), 0.08, 2.92, fwidth(v_p.x) + 1e-3), 1.0 - band(mod(v_p.y, 3.0), 0.08, 2.92, fwidth(v_p.y) + 1e-3)) * (1.0 - far);
+      c = mix(c, c * 0.5, frame); glassMask = 1.0 - frame; mLit = 0.7;
+    } else if (wall && v_mat == 5) {
+      float far = smoothstep(0.10, 0.34, wu / 0.3);
+      c *= mix(0.86 + 0.14 * band(mod(u, 0.6), 0.10, 0.50, wu), 0.95, far) * (0.93 + 0.07 * band(fz, 0.10, fh - 0.02, wz));
+    } else if (wall && (v_mat == 3 || v_mat == 14 || v_mat == 0)) {
+      float far = smoothstep(0.10, 0.34, wu / 1.0);
+      float bw = v_mat == 0 ? 6.0 : 1.5;
+      c *= mix(0.90 + 0.10 * band(mod(u, bw), 0.03, bw - 0.03, wu) * band(fz, 0.04, fh - 0.04, wz), 0.985, far);
+    } else if (wall && v_mat == 9) {
+      float far = smoothstep(0.10, 0.34, wz / 1.5);
+      float open = band(fz, 1.15, fh - 0.28, wz) * band(mod(u, 7.5), 0.25, 7.25, wu);
+      c = mix(c, vec3(0.10, 0.11, 0.12), mix(open, 0.42, far));
+    } else if (wall && v_mat == 13) {
+      float far = smoothstep(0.10, 0.34, wu / 0.6);
+      c *= mix(0.90 + 0.10 * band(mod(u, 1.0), 0.06, 0.94, wu), 0.97, far) * (0.94 + 0.06 * band(mod(z, 3.0), 0.05, 2.95, wz));
+    }
+    if (u_real > 0.5) {
+      float camDist = length(v_p.xy - u_cam);
+      float hemi = N.z * 0.5 + 0.5, ndl = max(dot(N, u_sun), 0.0);
+      vec3 amb = mix(u_amb * vec3(0.56, 0.58, 0.57), u_amb * vec3(0.98, 1.02, 1.12), hemi);
+      float ao = mix(0.74, 1.0, smoothstep(0.0, 2.4, v_p.z));
+      vec3 col = c * ao * (amb + u_lightCol * ndl * 0.92);
+      // the glass mirrors the sky of the hour, more of it where the sun stands on the pane; metal takes a sheen
+      vec3 sky = mix(u_fog, u_amb * vec3(0.80, 1.00, 1.36) * 1.3, 0.55);
+      float refl = (wall ? 0.36 + 0.10 * sin(u * 0.045 + z * 0.09) : 0.5) * (1.0 - 0.85 * u_night);
+      col = mix(col, sky * (0.62 + 0.38 * ndl), glassMask * refl);
+      if (v_mat == 3 || v_mat == 14) col += u_lightCol * 0.10 * pow(max(dot(N, normalize(u_sun + vec3(0.0, 0.0, 0.6))), 0.0), 12.0);
+      if (u_night > 0.01) {
+        // the apron's and the forecourt's floodlight low on the walls, the halls lit from inside, the cab aglow
+        col += c * vec3(1.10, 0.86, 0.52) * exp(-max(0.0, v_p.z) / 16.0) * (wall ? 0.30 : 0.10) * (1.0 - glassMask) * u_night;
+        vec3 warm = v_mat == 8 ? vec3(0.62, 0.92, 0.84) : vec3(1.00, 0.80, 0.50) * (0.62 + 0.38 * hash2(vec2(floor(u / 6.0), fl)));
+        col = mix(col, warm, glassMask * mLit * u_night * (v_mat == 8 ? 0.82 : 0.86));
+      }
+      if (v_mat == 6) col = mix(col, vec3(1.0, 0.94, 0.78), 0.25 + 0.75 * u_night);
+      if (v_mat == 11) col = mix(col, vec3(1.0, 0.10, 0.07), 0.30 + 0.70 * u_night);
+      col = mix(col, u_fog, 0.42 * smoothstep(320.0, 1400.0, camDist) * (v_mat == 11 || v_mat == 6 ? 1.0 - u_night : 1.0));
+      o = vec4(clamp(col, 0.0, 1.0) * u_alpha, u_alpha);
+      return;
+    }
+  }
+  if (v_mat == 1 && wall && u_modern < 0.5) {
     vec2 t = normalize(vec2(-N.y, N.x));
     float u = dot(v_p.xy, t), z = v_p.z, bay = u_win.x, hw = u_win.y * 0.5;
     float wu = fwidth(u) * 0.7 + 1e-3, wz = fwidth(z) * 0.7 + 1e-3;
@@ -88,7 +167,7 @@ void main() {
     c = mix(c, c * 1.07, (1.0 - far) * max(band(z, u_rows[0].y + 0.25, u_rows[0].y + 0.45, wz), band(z, u_rows[0].w + 0.25, u_rows[0].w + 0.45, wz)));
     c = mix(c, u_spiel > 0.5 ? vec3(0.48, 0.55, 0.65) : vec3(0.18, 0.23, 0.29), glass);
   }
-  if (v_mat == 4) { c = mix(c, vec3(0.86, 0.92, 0.97), 0.25 * (1.0 - abs(N.z))); glassMask = 1.0; }
+  if (v_mat == 4 && u_modern < 0.5) { c = mix(c, vec3(0.86, 0.92, 0.97), 0.25 * (1.0 - abs(N.z))); glassMask = 1.0; }
   // Realistisch PBR-light architectural shader: unified sun + hemisphere sky/ground ambient + weathered stone/copper
   // micro-detail + ground contact AO + warm 2700K architectural uplighting & glowing windows at night + distance fog
   if (u_real > 0.5) {
@@ -178,7 +257,7 @@ export function startLandmarks(map, maplibregl, { index, file, sources, beforeId
       if (!r.ok) throw new Error(r.status);
       e.model = parse(await r.arrayBuffer());
       // (a slim index leaves the footprint, the houses stood in for, the colours and the windows to the file's header)
-      for (const k of ["cut", "hide", "pal", "win", "key", "tap"]) if (e[k] === undefined && e.model.meta?.[k] !== undefined) e[k] = e.model.meta[k];
+      for (const k of ["cut", "hide", "pal", "win", "key", "tap", "modern", "drape"]) if (e[k] === undefined && e.model.meta?.[k] !== undefined) e[k] = e.model.meta[k];
       if (!Array.isArray(e.pal) || e.pal.length !== 16) throw new Error("palette");
       e.cut ||= []; e.hide ||= []; e.win ||= { bay: 4, w: 1, rows: [] };
       // (the footprint's own box: the model may be narrower than the ground it clears)
@@ -190,6 +269,11 @@ export function startLandmarks(map, maplibregl, { index, file, sources, beforeId
       e.rings = [...e.cut, ...(e.tap || [])].map((r) => r.map(([lon, lat]) => { const m = maplibregl.MercatorCoordinate.fromLngLat([lon, lat], 0); return [m.x, m.y]; }));
       const a = maplibregl.MercatorCoordinate.fromLngLat(e.at, 0);
       e.mx = a.x; e.my = a.y; e.mm = a.meterInMercatorCoordinateUnits();
+      // (drape: the model's box in its own metres, for the land's heights across it, see liftOf)
+      if (e.drape) {
+        const sw = maplibregl.MercatorCoordinate.fromLngLat([e.box[0], e.box[1]], 0), ne = maplibregl.MercatorCoordinate.fromLngLat([e.box[2], e.box[3]], 0);
+        e.mbox = [(sw.x - e.mx) / e.mm, -(sw.y - e.my) / e.mm, (ne.x - e.mx) / e.mm, -(ne.y - e.my) / e.mm];
+      }
       e.pal = new Float32Array(e.pal.flatMap((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)));
       const rows = [...(e.win.rows || []), [0, 0], [0, 0], [0, 0], [0, 0]].slice(0, 4).flat();
       e.winU = new Float32Array([e.win.bay, e.win.w, e.win.plinth || 0, e.win.style || 0]);
@@ -278,6 +362,25 @@ export function startLandmarks(map, maplibregl, { index, file, sources, beforeId
     if ((map.getLayoutProperty("landmarks-rest", "visibility") || "visible") !== vis) map.setLayoutProperty("landmarks-rest", "visibility", vis);
   }
   map.on("idle", scan);
+  // (a camera that never rests, flying along: the map is seldom idle while tiles keep coming, so looked for on the
+  // way too, at most every second and a half)
+  let scanAt = 0;
+  const onMove = () => { const t = performance.now(); if (t - scanAt > 1500) { scanAt = t; scan(); } };
+  map.on("moveend", onMove);
+  // the land's height under a draped model, six by six across its box, over the height under its anchor (asked for
+  // twice a second at most: the heights' tiles come in while the map moves)
+  function liftOf(e, base) {
+    const t = performance.now();
+    if (e.lift && t - e.liftAt < 500) return e.lift;
+    e.lift ||= new Float32Array(36); e.liftAt = t;
+    const [x0, y0, x1, y1] = e.mbox;
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) {
+      const ll = new maplibregl.MercatorCoordinate(e.mx + (x0 + ((x1 - x0) * i) / 5) * e.mm, e.my - (y0 + ((y1 - y0) * j) / 5) * e.mm, 0).toLngLat();
+      const h = map.queryTerrainElevation?.(ll);
+      e.lift[j * 6 + i] = h == null ? 0 : h - base;
+    }
+    return e.lift;
+  }
 
   // the file: a JSON header, then int16 corners (east, north, up in 1/q m, material) and their triangles; the shapes
   // drawn many times are copied into the close-up mesh here, once
@@ -321,13 +424,17 @@ export function startLandmarks(map, maplibregl, { index, file, sources, beforeId
 
   const layer = {
     id: "landmarks", type: "custom", renderingMode: "3d",
+    // (Realistisch, flying along with the land's height on, lifts the view of every layer that draws over height 0
+    // by the land's height under the aircraft, site/realistisch.mjs lifts(): not this one, whose models stand on the
+    // land's own height where they are, see render; lifted too they hung that height above the ground)
+    realLift: true,
     onAdd(_, g) {
       gl = g;
       const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(s)); return s; };
       const p = gl.createProgram();
       gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
       prog = { p, a_pos: gl.getAttribLocation(p, "a_pos"), a_mat: gl.getAttribLocation(p, "a_mat") };
-      for (const u of ["u_matrix", "u_m", "u_q", "u_pal", "u_light", "u_sign", "u_win", "u_rows", "u_key", "u_tint", "u_spiel", "u_alpha", "u_tone", "u_real", "u_sun", "u_lightCol", "u_amb", "u_fog", "u_night", "u_cam"]) prog[u] = gl.getUniformLocation(p, u);
+      for (const u of ["u_matrix", "u_m", "u_q", "u_pal", "u_light", "u_sign", "u_win", "u_rows", "u_key", "u_tint", "u_spiel", "u_alpha", "u_tone", "u_real", "u_sun", "u_lightCol", "u_amb", "u_fog", "u_night", "u_cam", "u_modern", "u_drape", "u_box", "u_lift", "u_floor"]) prog[u] = gl.getUniformLocation(p, u);
     },
     onRemove() {
       for (const e of items) for (const k of ["gFar", "gNear", "gLo"]) if (e[k]) { gl.deleteVertexArray(e[k].vao); e[k].bufs.forEach((b) => gl.deleteBuffer(b)); }
@@ -392,7 +499,8 @@ export function startLandmarks(map, maplibregl, { index, file, sources, beforeId
         e.gFar ||= upload(e.model.far);
         // each model's anchor folded into the matrix in double precision: its corners stay small numbers (and with the
         // land's height on, Realistisch flying along, the model stands on the land as the houses do)
-        const m = new Float64Array(M), up = terrain ? (map.queryTerrainElevation?.(e.at) || 0) * e.mm : 0;
+        const base = terrain ? map.queryTerrainElevation?.(e.at) || 0 : 0;
+        const m = new Float64Array(M), up = base * e.mm;
         for (let i = 0; i < 4; i++) m[12 + i] = M[i] * e.mx + M[4 + i] * e.my + M[8 + i] * up + M[12 + i];
         gl.uniformMatrix4fv(prog.u_matrix, false, new Float32Array(m));
         gl.uniform1f(prog.u_m, e.mm); gl.uniform1f(prog.u_q, e.model.q);
@@ -400,6 +508,13 @@ export function startLandmarks(map, maplibregl, { index, file, sources, beforeId
         gl.uniform3fv(prog.u_pal, e.pal); gl.uniform4fv(prog.u_win, e.winU); gl.uniform4fv(prog.u_rows, e.rowsU);
         // (key: false: a model whose roofs are its shape, a spire, a shell, a lattice: never the photo's roof on them)
         gl.uniform1f(prog.u_key, st.key && e.key !== false ? 1 : 0);
+        // (modern: an airport's glass, metal and concrete, see the shader; the historic models never set it)
+        gl.uniform1f(prog.u_modern, e.modern ? 1 : 0);
+        if (terrain && e.drape && e.mbox) {
+          gl.uniform1f(prog.u_drape, 1); gl.uniform1fv(prog.u_lift, liftOf(e, base));
+          gl.uniform4f(prog.u_box, e.mbox[0], e.mbox[1], 1 / (e.mbox[2] - e.mbox[0]), 1 / (e.mbox[3] - e.mbox[1]));
+        } else gl.uniform1f(prog.u_drape, 0);
+        gl.uniform1f(prog.u_floor, !terrain && e.drape ? 1 : 0);
         if (fading) {
           // depth pre-pass so translucent fade shows only the front-most surface with no internal bleed
           gl.disable(gl.BLEND); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
@@ -470,7 +585,7 @@ export function startLandmarks(map, maplibregl, { index, file, sources, beforeId
     // (for tests: each landmark's state, see load)
     state: () => Object.fromEntries(items.map((e) => [e.id, e.state])),
     list: () => items.map((e) => ({ id: e.id, state: e.state, box: e.box, cut: e.cut || [] })),
-    remove() { map.off("moveend", look); map.off("idle", scan); map.off("sourcedata", onData); map.off("styledata", place); if (map.getLayer("landmarks")) map.removeLayer("landmarks"); if (map.getLayer("landmarks-rest")) { map.removeLayer("landmarks-rest"); map.removeSource("landmarks-rest"); } },
+    remove() { map.off("moveend", look); map.off("moveend", onMove); map.off("idle", scan); map.off("sourcedata", onData); map.off("styledata", place); if (map.getLayer("landmarks")) map.removeLayer("landmarks"); if (map.getLayer("landmarks-rest")) { map.removeLayer("landmarks-rest"); map.removeSource("landmarks-rest"); } },
     place,
   };
 }

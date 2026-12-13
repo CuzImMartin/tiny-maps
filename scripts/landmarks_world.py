@@ -570,7 +570,11 @@ def write(L):
     head["protos"] = [mesh(p) for p in L.protos]
     head["inst"] = [push(b"".join(struct.pack("<6f", *x) for x in L.inst)), len(L.inst)]
     ll = lambda r: [[round(c, 6) for c in L.lonlat(*p)] for p in r]  # noqa: E731
-    head["meta"] = {"cut": [ll(r) for r in L.cut], "hide": [], "pal": lm["pal"], "win": lm.get("win", NO_WIN), "key": bool(lm.get("key", False))}
+    head["meta"] = {"cut": [ll(r) for r in L.cut], "hide": sorted(getattr(L, "hide", [])), "pal": lm["pal"], "win": lm.get("win", NO_WIN), "key": bool(lm.get("key", False))}
+    if lm.get("drape"):
+        head["meta"]["drape"] = 1    # (wide ground: each corner on the land's height under it, not the anchor's alone)
+    if lm.get("modern"):
+        head["meta"]["modern"] = 1   # (glass, metal and concrete of our time: the layer's shader reads the palette so)
     if L.tap:
         head["meta"]["tap"] = [ll(r) for r in L.tap]
     hj = json.dumps(head, separators=(",", ":")).encode()
@@ -597,8 +601,8 @@ def write(L):
 
 
 def registry():
-    import landmark_world_at, landmark_world_eu, landmark_world_ov  # noqa: E401  (the models themselves, one function each)
-    return landmark_world_at.LANDMARKS + landmark_world_eu.LANDMARKS + landmark_world_ov.LANDMARKS
+    import landmark_world_at, landmark_world_eu, landmark_world_ov, landmark_world_vie  # noqa: E401  (the models themselves, one function each)
+    return landmark_world_at.LANDMARKS + landmark_world_vie.LANDMARKS + landmark_world_eu.LANDMARKS + landmark_world_ov.LANDMARKS
 
 
 def list_osm(site):

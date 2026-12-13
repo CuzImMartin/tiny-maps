@@ -14532,6 +14532,10 @@ function maybeLandmarks() {
   }).catch(() => {}).finally(() => { lmLoading = false; });
 }
 onViewIdle(maybeLandmarks);
+// (flying or riding along, the map seldom comes to rest while tiles keep arriving: asked for on the way too, every two
+// seconds until the layer is there, so a landmark on the approach is drawn from the cockpit as well)
+let lmAskedAt = 0;
+map.on("moveend", () => { if (landmarks || !camLed()) return; const t = performance.now(); if (t - lmAskedAt > 2000) { lmAskedAt = t; maybeLandmarks(); } });
 // how the map's look wants the models drawn: only when tilted into 3D (from straight above the flat building layer or
 // the aerial photo shows every roof evenly); in Miniatur and Realistisch the walls in their stone and the roofs wearing
 // the photo while the look's roof pass runs (else plain), at Realistisch's light of the hour
