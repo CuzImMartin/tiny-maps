@@ -316,7 +316,7 @@ export function createGround(load) {
   // 22 m/s, about 43 kt): a roll on a runway, never held to taxi speed. Once the network has an aircraft only a
   // take-off roll takes it back (see reading): a roll-out reading arriving late, or a fast turn-off onto a rapid
   // exit, never pulls it back onto the runway's line
-  const runwayHas = (p, b) => b.gs > 22 || (p.rw?.target && p.rw.K > 0.3 && (p.rw.mode === "to" || p.rw.mode === "out" || p.rw.mode === "climb") && (b.gs > 13 || p.rw.mode === "climb"));
+  const runwayHas = (p, b) => b.gs > (p.spec?.cls === "S" ? 18 : 22) || (p.rw?.target && p.rw.K > 0.3 && (p.rw.mode === "to" || p.rw.mode === "out" || p.rw.mode === "climb") && (b.gs > 13 || p.rw.mode === "climb"));
 
   // the places on the network a reading may stand for (within tol metres, the nearest point of each edge), best
   // first: by how far off it is, how far off its track the edge runs when it moves, and what the edge is (a stand's
@@ -731,7 +731,7 @@ export function createGround(load) {
     // line, and the aircraft stood on it, short of the line, see lineUp)
     // (not within three minutes of a landing: one turning off slowly is not lining up)
     const landedLately = nowMs - (p.landedAt ?? -1e9) < 180000 || (p.grTouch != null && b.t0 - p.grTouch < 180);
-    const lineRw = !push && b.gs < 8 && !st.landed && !landedLately ? cands.find((c) => G.cls[c.e] === 3 && c.d < 20 && alongEdge(G, c.e, b.rtrk ?? b.trk) < 30) : null;
+    const lineRw = !push && b.gs < 14 && !st.landed && !landedLately ? cands.find((c) => G.cls[c.e] === 3 && c.d < 24 && alongEdge(G, c.e, b.rtrk ?? b.trk) < 38) : null;
     const hit = lineRw || cands[0];
     if (!hit) {
       // (far off the network: once may be the scatter, twice running is believed (a tow to a hangar, a taxiway OSM
@@ -813,7 +813,7 @@ export function createGround(load) {
     // roll-out is no take-off, and is never handed back to the runway logic)
     const recent = nowMs - (p.landedAt ?? -1e9) < 180000 || (p.grTouch != null && b.t0 - p.grTouch < 180), onRw = G.cls[hit.e] === 3 && hit.d < 25 && !st.landed && !recent;
     // (the delay is kept through the take-off and worked off in the climb, see site/aircraft.mjs: no catching up here)
-    if (b.gs > 22 && onRw && b.acc > 0.2) st.roll = true;
+    if (b.gs > (p.spec?.cls === "S" ? 16 : 22) && onRw && b.acc > 0.2) st.roll = true;
     if (G.cls[hit.e] !== 3 && b.gs > 2 && b.gs < 15) st.landed = false;
     if (G.cls[hit.e] !== 3 && b.gs > 2) { st.catchUp = false; st.roll = false; }
     // where the drawn aircraft can still change its way: soft keys (the guess along the runway after landing) give
@@ -943,7 +943,7 @@ export function createGround(load) {
     const L0 = st.path.len, add = pts.slice(1);
     st.path = makePath(st.path.pts.concat(add));
     st.end = { pt: to, dir: dirOn(G, to.e, [st.path.pts.at(-2) || [from.x, from.y], st.path.pts.at(-1)]) };
-    key(st.path.len, b.gs, !push && !st.landed && b.gs < 8 ? lineUp(st, G, b, p.spec?.L || 38, lineRw) : null);
+    key(st.path.len, b.gs, !push && !st.landed && b.gs < 14 ? lineUp(st, G, b, p.spec?.L || 38, lineRw) : null);
     void L0;
   }
   // the runway logic or a free reading takes over: from where it is drawn, blended (see site/aircraft.mjs)

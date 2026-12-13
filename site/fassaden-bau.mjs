@@ -216,7 +216,7 @@ const MID = {
 };
 const LOW = {
   guertel: [[4, 70], [7, 15], [6, 15]], wien: [[4, 62], [7, 16], [9, 8], [6, 8], [10, 6]], stadt: [[4, 45], [6, 30], [9, 15], [7, 10]],
-  stadtwest: [[9, 60], [4, 20], [6, 20]], west: [[9, 72], [4, 18], [6, 10]], land: [[4, 58], [9, 16], [6, 12], [7, 8], [10, 6]],
+  stadtwest: [[9, 60], [4, 20], [6, 20]], west: [[9, 72], [4, 18], [6, 10]], land: [[4, 62], [9, 16], [6, 14], [10, 8]],
   nw: [[7, 46], [4, 38], [6, 10], [8, 6]], fr: [[4, 40], [10, 30], [6, 20], [7, 10]], med: [[10, 72], [4, 14], [6, 14]],
   alp: [[9, 66], [4, 18], [6, 16]], ce: [[4, 55], [6, 18], [7, 12], [9, 8], [10, 7]], int: [[4, 40], [7, 28], [10, 18], [8, 14]],
 };
@@ -554,7 +554,7 @@ export function build(cell) {
       if (pl.length) { pl.push([0, 0, spec.cap, 0]); planes = pl; }
     }
     if (planes) {
-      stats.roofs[spec.shape]++;
+      const before = V.length;
       const deckC = spec.col.map((v) => v * 0.8);
       for (const p of G.parts) {
         const ring = loc(p.R[0]);
@@ -595,15 +595,18 @@ export function build(cell) {
           }
         }
       }
-      // (chimneys)
-      if (one && S.kind !== 3 && S.kind !== 8 && S.kind !== 11 && S.kind !== 2) {
-        const hAt = (u, v) => { let h = Infinity; for (const q of planes) h = Math.min(h, q[0] * u + q[1] * v + q[2]); return Math.max(0, h); };
-        for (let i = 0, m = G.A < 60 ? Math.floor(r(0) * 1.7) : 1 + Math.floor(r(0) * 1.5); i < m; i++) {
-          const cu = u0 + L2 * (0.18 + 0.64 * r(1 + i)), cv = v0 + W2 * (0.3 + 0.4 * r(4 + i)), h = hAt(cu, cv);
-          if (h > 0.9 && fits(cu, cv, 0.6, 0.6)) box(cu, cv, 0.28 + 0.2 * r(7 + i), 0.28, Math.max(0, h - 0.7), Math.min(25, h + 0.7 + 0.7 * r(10 + i)), ROOF.CHIMNEY, chimC);
+      if (V.length > before) {
+        stats.roofs[spec.shape]++;
+        // (chimneys)
+        if (one && S.kind !== 3 && S.kind !== 8 && S.kind !== 11 && S.kind !== 2) {
+          const hAt = (u, v) => { let h = Infinity; for (const q of planes) h = Math.min(h, q[0] * u + q[1] * v + q[2]); return Math.max(0, h); };
+          for (let i = 0, m = G.A < 60 ? Math.floor(r(0) * 1.7) : 1 + Math.floor(r(0) * 1.5); i < m; i++) {
+            const cu = u0 + L2 * (0.18 + 0.64 * r(1 + i)), cv = v0 + W2 * (0.3 + 0.4 * r(4 + i)), h = hAt(cu, cv);
+            if (h > 0.9 && fits(cu, cv, 0.6, 0.6)) box(cu, cv, 0.28 + 0.2 * r(7 + i), 0.28, Math.max(0, h - 0.7), Math.min(25, h + 0.7 + 0.7 * r(10 + i)), ROOF.CHIMNEY, chimC);
+          }
         }
+        return;
       }
-      return;
     }
     stats.roofs.flat++;
     // a flat top: a house that would wear tiles keeps their colour from above

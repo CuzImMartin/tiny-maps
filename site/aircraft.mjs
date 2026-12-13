@@ -351,6 +351,9 @@ function apply(p, row, Tans, T, nowMs, apts = []) {
   if (was && t0 < was.t0 - 0.05) return false;   // (older than the one it has: from a lagging source, left out)
   // (the ground under it: the relay's, or the field the page knows nearby, see groundAt)
   const gnd = groundAt(p, apts, lat, lon, ground);
+  if (p.cls !== cls || p.t !== t || (cs && cs !== p.modelCs)) { p.cls = cls; p.t = t; p.modelCs = cs || p.modelCs; p.model = freighterOf(modelOf(t, cls), p.modelCs); p.spec = SPEC[p.model]; }
+  near(p, { lat, lon }, apts);
+  const apD = p.near ? Math.hypot((p.near.lon - lon) * p.near.kx, (p.near.lat - lat) * p.near.ky) : Infinity;
   // (around lift-off transponders often still say "on the ground" for a reading or two after the first in the air, and
   // the aircraft was put back on the runway, rolled and rose again: a ground reading at flying speed right after air
   // ones, while the height carried on from those is still well above the ground, is taken as in the air, its height and
@@ -358,11 +361,17 @@ function apply(p, row, Tans, T, nowMs, apts = []) {
   let air = alt != null, held = null;
   if (!air && was?.air && (gs || 0) > 70 && t0 - was.t0 < 20) { const q = predict(was, t0); if (q.h > 8) held = q; }
   if (held) air = true;
-  // (and the other way round: "in the air" from the ground at taxi or early roll speed, at the field's height, as some
-  // transponders say once the take-off roll begins: still on the ground; a jet or airliner turboprop does not fly at
-  // 78 kt. Only after a ground reading: one first seen low and slow is left as read)
+  // (and the other way round: "in the air" from the ground at taxi, hold-short, lineup or early roll speed at the
+  // field's height — many jets switch to numeric altitude as the roll begins, and small GA / twin-prop transponders
+  // often never send "ground" at all while taxiing, holding short or lining up: no fixed-wing aircraft flies below
+  // 31 kt (48 kt for airliners) at field elevation on an airport)
+  const gsMs = gs != null ? gs * KT : null;
+  const agl = air ? alt * FT - gnd : 0;
+  const vrMs = ((vr || 0) * FT) / 60;
   const big = p.spec?.kind === "jet" || (p.spec?.kind === "prop" && p.spec?.cls !== "S");
-  if (air && was && !was.air && big && (gs || 0) * KT < 40 && alt * FT - gnd < 30) air = false;
+  const fixed = p.spec?.kind !== "heli";
+  if (air && fixed && gsMs != null && was && !was.air && gsMs < (big ? 40 : 24) && agl < 35 && vrMs < 3) air = false;
+  if (air && fixed && gsMs != null && apD < 5000 && gsMs < (big ? 25 : 16) && agl < 50 && Math.abs(vrMs) < 2.5) air = false;
   const b = { lat, lon, h: held ? held.h : air ? Math.max(0, alt * FT - gnd) : 0, gs: (gs || 0) * KT, trk: trk ?? was?.trk ?? p.hdg ?? 0,
     vr: held ? was.vr : air ? ((vr || 0) * FT) / 60 : 0, t0, air, om: 0, acc: 0, rlat: lat, rlon: lon, rtrk: trk ?? null, rt: t0 - Math.max(0, (real ?? 0) - (age || 0)) };
   // (on the ground: where it went since the last reading tells its course better than a track that may be stale)
@@ -375,7 +384,6 @@ function apply(p, row, Tans, T, nowMs, apts = []) {
     if (b.gs > 3 && Math.hypot(de, dn) > 20 && t0 - was.t0 > 0.8) { const c = (Math.atan2(de, dn) / R + 360) % 360; if (Math.abs(wrap(c - b.trk)) > 25) b.trk = c; }
     if (b.gs < 2 && !(trk != null && was.rtrk != null && Math.abs(wrap(trk - was.rtrk)) > 2)) b.trk = was.trk;
   }
-  if (p.cls !== cls || p.t !== t || (cs && cs !== p.modelCs)) { p.cls = cls; p.t = t; p.modelCs = cs || p.modelCs; p.model = freighterOf(modelOf(t, cls), p.modelCs); p.spec = SPEC[p.model]; }
   if (was) {
     const dt = t0 - was.t0;
     if (dt > 0.8 && dt < 30) {
@@ -497,7 +505,7 @@ function assoc(p, b, apts, nowMs) {
         if (rtFrom === ap.icao && rtTo !== ap.icao && b.h < 15 && b.vr < 3 && b.gs > 5 && off < 25 * k && x < (r.w / 2 + 20) * k && s > -150 - r.pre && s < r.L + 150 + r.post)
           mode = same && cur.mode === "climb" ? "climb" : "to";
         else if (!wasGround && s > -16000 * k && s < r.L - 200 && off < 22 * k && x < (r.w / 2 + 40 + 0.09 * before) * k &&
-          b.h < (TCH + GS * before + 180 + 0.03 * before) * k && (b.vr < 2.5 || (same && b.vr < 3.5 && s < -4000) || (same && !up && before < 2000)) && (b.gs > 25 || p.spec.kind === "single") &&
+          b.h < (TCH + GS * before + 180 + 0.03 * before) * k && (b.vr < 2.5 || (same && b.vr < 3.5 && s < -4000) || (same && !up && before < 2000)) && (b.gs > 25 || p.spec.kind === "single" || p.spec.cls === "S") &&
           !(up && before < 4000) && !(b.acc > 0.5 && s > 0)) mode = "app";
         // (first seen in the air over the runway, or taken for an approach: gaining speed past the threshold is a
         // take-off's climb, not a landing)

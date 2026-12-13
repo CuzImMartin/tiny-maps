@@ -534,7 +534,7 @@ void main() {
   float rb = abs(c.r - c.b);
   float ratio = c.g / max(c.r, 1e-3);
   if (mag < 0.020 || c.r < 0.26 || c.b < 0.26 || rb > 0.32 || ratio < 0.18 || ratio > 0.95) discard;
-  float hm = clamp((ratio * 0.93 - 0.03 - 0.3) / 0.45, 0.0, 1.0) * 300.0, z = hm * mz;
+  float hm = clamp((ratio * 0.9 - 0.3) / 0.45, 0.0, 1.0) * 300.0, z = hm * mz;
   vec2 n = uv * 2.0 - 1.0;
   vec4 r0 = vec4(M[0][0], M[1][0], M[2][0], M[3][0]), r1 = vec4(M[0][1], M[1][1], M[2][1], M[3][1]), r3 = vec4(M[0][3], M[1][3], M[2][3], M[3][3]);
   vec4 A = r0 - n.x * r3, B = r1 - n.y * r3;
@@ -626,10 +626,11 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
   };
   const keyed = () => !state.fly && state.view !== "ego" && state.view !== "side" && !low() && !map.getTerrain() && inAt();
   const shown = (id) => map.getLayer(id) && (map.getLayoutProperty(id, "visibility") || "visible") === "visible";
-  // the houses close up: one layer of our own, each wall once (site/fassaden.mjs). While it stands in for them,
-  // MapLibre's houses and their lids are not drawn (they stay in the map, for a tap on a house and the like)
-  const fas = makeFassaden(map, { state, low, sharp: () => tier() === "60", keyed: () => state.on && keyed() && map.getZoom() >= 13.6, bkm, lowered, onCover: () => { cover(); onWalls(); map.triggerRepaint(); } });
-  const roofsPass = makeRoofs(map, { state, keyedNow: () => state.on && keyed() && map.getZoom() >= 13.6 && (fas.covering || Object.keys(HOUSES).some((id) => shown(capOf(id)))) });
+  // the houses close up: one layer of our own, each wall once (site/fassaden.mjs), with real 3D pitched/flat roofs
+  // everywhere (tiles, slate, zinc, copper, parapets, chimneys). While it stands in for MapLibre's houses, neither
+  // MapLibre's lids nor the photo-key roof pass run (which only covers fallback extrusions at mid zoom).
+  const fas = makeFassaden(map, { state, low, sharp: () => tier() === "60", keyed: () => false, bkm, lowered, onCover: () => { cover(); onWalls(); map.triggerRepaint(); } });
+  const roofsPass = makeRoofs(map, { state, keyedNow: () => state.on && keyed() && map.getZoom() >= 13.6 && !fas.covering && Object.keys(HOUSES).some((id) => shown(capOf(id))) });
   let sky0, light0, demMax = 0, timer = 0, lidsKeyed = null, litDone = null;
 
   /* the map's own layers as this look shows them; what they were is kept to switch back (as Miniatur does) */
@@ -731,6 +732,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
       else if (kept.has(k)) { map.setPaintProperty(id, "fill-extrusion-opacity", kept.get(k)); kept.delete(k); }
     }
     syncHouses();
+    daylight(false);
   }
   // the lids follow their houses (Wien's own model swaps the tiles' houses out, the flat view puts them away)
   function syncHouses() {
@@ -780,8 +782,8 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     state.sun = t || sunAt(c.lat, c.lng, sunDate);
     const h = (state.hour = globeView ? hourOf(35) : hourOf(state.sun.el));
     const dk = globeView
-      ? `globe|${keyed() ? 1 : 0}|${Math.floor(sunDate.getTime() / 60000)}`
-      : `${Math.round(state.sun.el * 2)}|${Math.round(state.sun.az)}|${state.view || ""}|${state.fly || ""}|${state.fogOff ? 1 : 0}|${keyed() ? 1 : 0}|${z > 9 ? 1 : 0}`;
+      ? `globe|${keyed() && !fas.covering ? 1 : 0}|${Math.floor(sunDate.getTime() / 60000)}`
+      : `${Math.round(state.sun.el * 2)}|${Math.round(state.sun.az)}|${state.view || ""}|${state.fly || ""}|${state.fogOff ? 1 : 0}|${keyed() && !fas.covering ? 1 : 0}|${z > 9 ? 1 : 0}`;
     if (!force && dk === dayKey) return;
     dayKey = dk;
     // (the drawn streets, facades and walls follow in steps of 15 %: each step is drawn once, see boden.mjs palOf)
@@ -800,7 +802,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     try {
       map.setLight(globeView
         ? { anchor: "map", color: "#FFFFFF", intensity: 0.22, position: globeSunPos(sunDate) }
-        : { anchor: "map", color: keyed() ? "#FFFFFF" : hex(h.lightColor), intensity: h.light, position: [1.5, state.sun.az, Math.max(15, Math.min(72, 90 - state.sun.el))] });
+        : { anchor: "map", color: keyed() && !fas.covering ? "#FFFFFF" : hex(h.lightColor), intensity: h.light, position: [1.5, state.sun.az, Math.max(15, Math.min(72, 90 - state.sun.el))] });
     } catch { /* as it was */ }
     // water reflects sky and sun angle (steady daylight ocean colour on the globe far out)
     if (h.water) {
@@ -969,7 +971,7 @@ export function startRealistisch(map, { src, tier = () => "30", cool = () => fal
     get on() { return state.on; },
     // whether the roof pass gives key-coloured pixels the photo's roof in this frame (see Miniatur's), and the drawn
     // colours' brightness at this hour (1 by day, down to 0.25 at night: tone)
-    get keyed() { return state.on && keyed() && map.getZoom() >= 13.6 && (fas.covering || Object.keys(HOUSES).some((id) => shown(capOf(id)))); },
+    get keyed() { return state.on && keyed() && map.getZoom() >= 13.6 && !fas.covering && Object.keys(HOUSES).some((id) => shown(capOf(id))); },
     // the houses' facades are this look's own (not while flying along, while navigating with the houses lowered and
     // to save power: site/boden.mjs's then),
     // the houses changed (Vienna's model came or went, a landmark took a house's place), and what is drawn of them
