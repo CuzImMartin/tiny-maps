@@ -914,6 +914,9 @@ body.taking .trip { display: none !important; }
 .leg-qbtn:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 14%, transparent); }
 .leg-qbtn[aria-pressed="true"] { border-color: var(--route); background: rgb(255 61 143 / .22); color: #fff; }
 .leg-qbtn.is-parked { border-color: #2F6FD6; background: rgb(47 111 214 / .24); color: #D8E8FF; }
+.leg-qdel { flex: none; width: 28px; padding: 5px 0; border-color: #2F6FD6; background: rgb(47 111 214 / .24); color: #D8E8FF; font-size: 15px; line-height: 1; }
+.leg-qdel:hover { background: rgb(255 63 155 / .28); border-color: var(--route); color: #fff; }
+.leg-qdel[hidden] { display: none; }
 .trip.peek .trip-tools, .trip.peek .trip-opts, .trip.peek .trip-along, .trip.peek .trip-vias { display: none; }
 /* Ebenen-Popover (Satellit, Gelaende, 3D-Berge, Live-Overlays) & Favoriten-Ordner */
 .layers-pop { position: absolute; right: calc(var(--edge-r) + 52px); top: calc(var(--top) + 46px); z-index: 8; width: 276px; padding: 12px; background: var(--hud-solid); border: 1px solid var(--hud-line); box-shadow: 0 14px 36px rgb(5 8 13 / .55); display: flex; flex-direction: column; gap: 10px; color: var(--fg); }
@@ -1553,6 +1556,9 @@ body[data-text="xl"] :is(.legend, .card, .trip, .settings, .foot, .credit, .tip,
 .save-btn:hover { background: rgb(255 255 255 / .14); color: var(--fg); }
 .save-btn[aria-pressed="true"] { background: rgb(255 63 155 / .2); color: var(--fg); }
 .save-btn[aria-pressed="true"] img { filter: none; opacity: 1; }
+.park-del-btn { padding: 7px 11px; color: var(--fg); }
+.park-del-btn svg { width: 15px; height: 15px; flex: none; }
+.park-del-btn:hover { background: rgb(255 63 155 / .22); color: #fff; }
 /* a vehicle's stops when it runs late or early: the timetable's time struck through, the real one coloured */
 .stop-time .stop-plan { margin-right: 6px; color: var(--dim); font-weight: 500; text-decoration-thickness: 1.5px; }
 .stops .stop .stop-time.is-late { color: #FF9A9A; }
@@ -2444,7 +2450,8 @@ body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(#tripAddVia, .lp-a
 body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.trip-opt[aria-pressed="true"], .trip-along-chip[aria-pressed="true"], .leg-alarm-btn[aria-pressed="true"], .leg-qbtn[aria-pressed="true"], .fav-fchip[aria-pressed="true"]) {
   color: var(--fg);
 }
-body:is(.look-pergament, .look-aufbau, .look-kartentisch) .leg-qbtn.is-parked { color: #1D4ED8; }
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.leg-qbtn.is-parked, .leg-qdel) { color: #1D4ED8; }
+body:is(.look-pergament, .look-aufbau, .look-kartentisch) :is(.leg-qdel:hover, .park-del-btn:hover) { color: var(--fg); }
 body:is(.look-pergament, .look-aufbau, .look-kartentisch) .lp-sw[aria-pressed="true"] {
   border-color: #0F5C37; background: rgb(15 92 55 / .13); color: #0F5C37;
 }

@@ -1334,9 +1334,14 @@ function buildLegend() {
   openBtn.title = tr("Nur Orte mit geöffneten Öffnungszeiten anzeigen");
   openBtn.addEventListener("click", () => toggleOpenOnly());
   const parkBtn = Object.assign(document.createElement("button"), { type: "button", className: "leg-qbtn", id: "parkPinBtn", textContent: tr("Parkplatz") });
+  parkBtn.setAttribute("aria-pressed", "false");
   parkBtn.title = tr("Aktuellen Standort als Parkplatz merken oder zum Auto navigieren");
   parkBtn.addEventListener("click", () => handleParkPinClick());
-  quick.append(openBtn, parkBtn);
+  const parkDelBtn = Object.assign(document.createElement("button"), { type: "button", className: "leg-qbtn leg-qdel", id: "parkDelBtn", textContent: "×", hidden: true });
+  parkDelBtn.setAttribute("aria-label", tr("Parkplatz löschen"));
+  parkDelBtn.title = tr("Parkplatz löschen");
+  parkDelBtn.addEventListener("click", () => clearParkedSpot());
+  quick.append(openBtn, parkBtn, parkDelBtn);
   let liveCitiesProm = null, liveCitiesOpener = null;
   function openLiveCities(openerEl) {
     liveCitiesOpener = openerEl || null;
@@ -1737,6 +1742,7 @@ let routeAltSel = 0;    // index into routeAlts
 let viaStops = [];      // up to 3 intermediate stops [{ pos, name }]
 let viaMarkers = [];
 let pickingVia = false;
+let pickingPark = false;
 let alongKind = "";
 const ROUTE_OPT_DEFS = {
   auto: [
@@ -2212,6 +2218,7 @@ map.on("click", (e) => {
   const f = blipAt(e.point, lastPointer === "touch");
   tip.hidden = true;
   if (pickingVia) { pickingVia = false; map.getCanvas().style.cursor = ""; addViaStop([e.lngLat.lng, e.lngLat.lat], f?.properties.name || tr("Punkt auf der Karte")); return; }
+  if (pickingPark) { cancelPickPark(); saveParkedHere([e.lngLat.lng, e.lngLat.lat]); return; }
   if (pickingStart) { pickingStart = false; map.getCanvas().style.cursor = ""; setStart([e.lngLat.lng, e.lngLat.lat], f?.properties.name || "Punkt auf der Karte"); return; }
   if (routeAlts.length > 1 && map.getLayer("route-alt")) {
     const hitAlt = map.queryRenderedFeatures(e.point, { layers: ["route-alt"] })[0];
@@ -10404,6 +10411,7 @@ function savedMatches(q) {
 // on a place's card: the heart in its head, and below two buttons that make it home or work (once each)
 function renderSave() {
   const box = $("cardSave"), fav = $("cardFav");
+  if ($("card").dataset.kind === "parkplatz") { fav.hidden = true; return; }
   if (!cardPlace || $("card").dataset.kind === "fahrzeug" || $("card").dataset.kind === "flugzeug") { box.hidden = true; fav.hidden = true; return; }
   const l = savedList(), has = (kind) => l.some((x) => x.kind === kind && samePlace(x.pos, cardPlace.pos));
   const on = has("star");
@@ -11438,20 +11446,62 @@ function toggleOpenOnly() {
 map.on("moveend", () => { if (openOnly) refreshOpenOnly(); });
 
 let parkedMarker = null;
+const PARK_ICON = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="#2F6FD6" stroke="#fff" stroke-width="2"/><text x="14" y="19.5" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="800" font-size="15">P</text></svg>');
+function cancelPickPark(sync = true) {
+  if (!pickingPark) return;
+  pickingPark = false;
+  map.getCanvas().style.cursor = "";
+  if (sync) syncParkedPin();
+}
+function clearParkedSpot() {
+  cancelPickPark(false);
+  try { localStorage.removeItem("tv-parked"); } catch {}
+  if ($("card").dataset.kind === "parkplatz") closeCard();
+  syncParkedPin();
+  flash(tr("Parkplatz gelöscht."));
+}
+function openParkedCard(p) {
+  if (!p) return;
+  plainCardHead();
+  const card = $("card"), t = new Date(p.at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
+  card.dataset.kind = "parkplatz"; selMark(null);
+  cardPlace = { pos: p.pos.slice(), name: tr("Mein Parkplatz"), real: tr("Mein Parkplatz") };
+  $("cardIcon").src = PARK_ICON;
+  $("cardName").textContent = tr("Mein Parkplatz");
+  $("cardKind").hidden = false; $("cardKind").textContent = tr("Parkplatz von {t}", { t });
+  for (const id of ["cardStatus", "cardHours", "cardAddr", "cardWeb", "cardPhone", "cardLines", "cardCuisine", "cardAccess", "cardSrc", "cardDeps", "cardAir", "cardRide", "cardEgo", "cardSide", "cardRoom", "cardFollow", "cardReport", "cardFav"]) $(id).hidden = true;
+  const del = document.createElement("button");
+  del.type = "button"; del.className = "save-btn park-del-btn"; del.id = "cardParkDel";
+  del.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  del.append(document.createTextNode(tr("Parkplatz löschen")));
+  del.addEventListener("click", clearParkedSpot);
+  $("cardSave").replaceChildren(del);
+  $("cardSave").hidden = false;
+  $("cardRoute").hidden = false;
+  card.hidden = false;
+  placeCard();
+  document.body.classList.add("card-open");
+}
 function syncParkedPin() {
-  const p = parkedSpot(), btn = $("parkPinBtn");
+  const p = parkedSpot(), btn = $("parkPinBtn"), delBtn = $("parkDelBtn");
   if (parkedMarker) { parkedMarker.remove(); parkedMarker = null; }
   if (p) {
-    const el = Object.assign(document.createElement("div"), { className: "park-pin", textContent: "P", title: tr("Mein Parkplatz · Klicken für Route zum Auto") });
+    const el = Object.assign(document.createElement("div"), { className: "park-pin", textContent: "P", title: tr("Mein Parkplatz · Klicken für Details oder zum Löschen") });
     el.addEventListener("click", (e) => {
       e.stopPropagation();
-      const t = new Date(p.at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
-      openFav({ kind: "star", name: tr("Mein Parkplatz ({t})", { t }), pos: p.pos });
+      openParkedCard(p);
+      cardTapCam();
     });
     parkedMarker = new maplibregl.Marker({ element: el, anchor: "center", subpixelPositioning: true }).setLngLat(p.pos).addTo(map);
-    if (btn) { btn.classList.add("is-parked"); btn.textContent = tr("Zum Auto"); }
-  } else if (btn) {
-    btn.classList.remove("is-parked"); btn.textContent = tr("Parkplatz");
+    if (btn) { btn.classList.add("is-parked"); btn.setAttribute("aria-pressed", "false"); btn.textContent = tr("Zum Auto"); }
+    if (delBtn) delBtn.hidden = false;
+  } else {
+    if (btn) {
+      btn.classList.remove("is-parked");
+      btn.setAttribute("aria-pressed", String(pickingPark));
+      btn.textContent = tr(pickingPark ? "Abbrechen" : "Parkplatz");
+    }
+    if (delBtn) delBtn.hidden = true;
   }
 }
 function saveParkedHere(pos) {
@@ -11468,10 +11518,20 @@ function handleParkPinClick() {
     map.flyTo({ center: p.pos, zoom: Math.max(map.getZoom(), 16.5), duration: reduceMotion ? 0 : 1200 });
     setWaypoint(p.pos, tr("Mein Parkplatz"));
     flash(tr("Route zurück zum geparkten Auto."));
+  } else if (pickingPark) {
+    cancelPickPark();
+    flash(tr("Abgebrochen."));
+  } else if (player.pos) {
+    saveParkedHere(player.pos);
   } else {
-    saveParkedHere(player.pos || map.getCenter().toArray());
+    pickingPark = true;
+    map.getCanvas().style.cursor = "crosshair";
+    if (innerWidth < 900 && legend.dataset.open === "true") { legend.dataset.open = "false"; $("legendToggle")?.setAttribute("aria-expanded", "false"); }
+    syncParkedPin();
+    flash(tr("Tippe auf die Karte, um deinen Parkplatz zu merken."));
   }
 }
+addEventListener("keydown", (e) => { if (e.key === "Escape" && pickingPark) { cancelPickPark(); flash(tr("Abgebrochen.")); } });
 map.on("load", () => syncParkedPin());
 
 const transitAlarm = { on: false, watch: 0, tripKey: "", targets: [], alerted: new Set() };
@@ -11882,7 +11942,8 @@ function found(it) {
   recentAdd(it);
   const z = Math.max(map.getZoom(), it.f ? 16.5 : 16);
   // a saved place opens as its own blip's card (hours, departures), as from the map or the legend
-  if (it.saved) openFav(it.saved);
+  if (it.parked && parkedSpot()) openParkedCard(parkedSpot());
+  else if (it.saved) openFav(it.saved);
   else if (it.ev && evM?.byId(it.ev)) openEvent(evM.byId(it.ev));
   else if (it.f) openCard(it.f);
   else showAddress(it);
