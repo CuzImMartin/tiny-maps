@@ -76,8 +76,11 @@ The state lives in the page (per tab) and is gone with a reload.
 | `/api/trip`, `/api/stoerungen`, `/api/raeder` | 60 s | Wiener Linien routing, traffic info; nextbike GBFS |
 | `/api/baustellen` | 30 min | Stadt Wien WFS |
 | `/api/warnungen` | 10 min | GeoSphere Austria's Warn API (docs/live-at.md) |
+| `/api/warnungen-welt` | 10 min | DWD, MET Norway, SMHI, NOAA/NWS, Environment Canada |
+| `/api/verkehr` | 3 min | ASFINAG DATEX II motorway traffic, closures, roadworks |
 | `/api/pegel` | 15 min | eHYD Pegel Aktuell (gis.lfrz.gv.at) |
 | `/api/feiertage` | 1 day | OpenHolidays API (AT, HR only) |
+| `/api/gtfs` | 15 s–24 h | Worldwide GTFS/GBFS (`vehicles` 15 s, `departures`/`trip` 25 s, `journeys` 40 s, `rentals` 45 s, `stations` 10 min) and station photo lookup (`station-image` 24 h hit / 10 min miss) via `prod.cuzimmartin.dev` (`gap: 60 ms`, `conc: 6`; never asked directly from browsers or phone apps so visitor IPs never reach upstream) |
 | `/api/route` | 1 h | FOSSGIS OSRM, Valhalla |
 | `/api/geocode`, `/api/reverse` | 1 day | Tachyon (own geocoder via `GEOCODER_URL`), Photon / Nominatim (fallback only) |
 | `/api/where` | never (`no-store, private`) | none: only on the Worker, from Cloudflare's own `request.cf` (country, city, its middle rounded to 0.1°), for the location button when the browser has no position; 404 on the relay and on your own computer, the map asks it of the Worker directly |

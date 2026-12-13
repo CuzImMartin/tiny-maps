@@ -12,7 +12,7 @@ look is chosen; `site/app.js` switches it on in `applyLook`.
 | --- | --- | --- |
 | Ground | the aerial photo as it is, no pass over the picture: basemap.at's orthophoto, the City of Vienna's own from zoom 18.6, on the world map Blue Marble and Sentinel-2 cloudless 2016 | the same tiles and hosts as Miniatur |
 | Streets close up | "Straßen und Fassaden im Detail" (`site/boden.mjs`) comes with the look, in the tones of a real street (`PAL.real`): asphalt, markings, kerbs, zebra crossings, facades from zoom 17 | OpenStreetMap |
-| Houses | from zoom 15 a layer of our own (`site/fassaden.mjs`, see "The houses" below): every wall once, with whole windows between its corners and whole storeys under its cornice, in five kinds (Gründerzeit/Altbau, Gemeindebau, Nachkrieg, Glas, Hof and Gewerbe), lit rooms and shop windows toward the night. From above every roof wears the photo of its own roof (two small passes, see below); in the cab and beside a vehicle the roofs have plain colours. Further out, while flying along, while navigating and to save power: MapLibre's houses in plaster tones with a roof lid | the tiles' houses, Vienna's building model |
+| Houses | from zoom 14.2 a layer of our own (`site/fassaden.mjs`, see "The houses" below): every wall once, with whole windows between its corners and whole storeys under its cornice, in 12 regionally weighted kinds (Gründerzeit, Jugendstil, Barock, Backstein/Loft, Gemeindebau, Nachkrieg, Stein & Holz, Glas, Alpin, Mediterran, Halle/Markt, Hof), true 3D pitched/hipped/mansard/shed/parapet roofs, and varied night room & shopfront light. Supports 3D terrain natively via per-building ground elevation plus live per-frame terrain lock (`c.g0` / `dz`). From above on flat ground every roof can wear the photo of its own roof; further out, while flying along, while navigating and to save power: MapLibre's houses in plaster tones | the tiles' houses, Vienna's building model |
 | Land's height | MapLibre's terrain, only while flying along (chase camera, cockpit) | Terrain Tiles on AWS |
 | Sky, haze, light | from the sun's height and bearing at the view's middle, worked out in the browser once a minute: day, golden hour, dusk, night; the photo darkens with it, the drawn streets, facades and walls in steps of 15 % | nothing fetched |
 | Trees | one small tree drawn for all in one instanced call, scattered over the woods and parks of the map's own tiles around the view's middle | OpenStreetMap |
@@ -58,25 +58,31 @@ not drawn while it does (they stay in the map at no opacity: a tap on a house an
 - **Windows that fit.** The straight pieces of a facade are one run; the vertex shader fits whole bays between two
   piers and whole storeys between ground floor and cornice. A small or floating part takes the plaster and the
   storeys of the house it is attached to.
-- **One material.** One bay of one storey of every kind, and one bay of every ground floor (shop front, gate,
-  window), are drawn once by a shader into two texture arrays of 22 layers, 256 px, with mip levels (about 15 MB on
-  the graphics chip; the tiled pictures of before were 100 MB and more of page memory). A picture holds what is the
-  same on all houses, how much of the house's plaster shows and how much of its second colour, so one picture serves
-  every house. A wall's pixel is two lookups, the sun's light, the sky in the glass, the room's lamp by night (each
-  window its own number), the shop windows' glow, the shade at the foot of the wall and under the eave, the haze.
+- **One material (expanded 2026-12-13).** Expanded from 5 to 12 regionally weighted architectural kinds (Gründerzeit,
+  Jugendstil, Barock, Backstein/Loft, Gemeindebau, Nachkrieg, Stein & Holz, Glas, Alpin, Mediterran, Halle/Markt, Hof),
+  drawn once into two `TEXTURE_2D_ARRAY`s of 39 layers at 256 px with mip levels (26.0 MB on the GPU). Per-house
+  variation covers bay width, storey and ground-floor height, frame/paint colours, shopfront joinery, striped awnings,
+  shutters, weathering, tint, and varied night colour temperatures (2700 K, amber, warm/cold white, TV blue). A 60-house
+  street gets 60 distinct wall looks.
+- **3D architectural roofs & native 3D terrain (2026-12-13).** Roofs are built as true 3D hip, gable, half-hip, mansard,
+  shed, or parapet-walled flat shapes (terracotta tile, slate, zinc, copper, gravel, green/terrace) with chimneys,
+  skylights, HVAC/plant rooms, and gable/fire walls; in photo-keyed mode the same mesh flattens to eave height without
+  rebuilding. With 3D terrain on, each building stores its build-time ground elevation `g` (in `a_sty.w`) plus a 5 m
+  foundation skirt, and `render()` applies live per-frame `dz = (gNow - c.g0) / (EARTH * c.cl)` so houses stay locked
+  to the terrain across DEM LOD transitions while zooming (the legacy tiled `boden.mjs` facade fallback is retired in
+  Realistisch).
 - **The pavement.** Close up a strip along every wall that stands on the ground: the house's shade by day, the
   glow of its ground floor by night.
-- **Streaming.** A cell is 3 by 3 pieces; from street level only the pieces in the view are drawn, from a cab only
-  the low roofs, nothing beyond 2.1 km. A new cell comes in over a third of a second. Riding or following, Vienna's
-  cells 600 m and 1.2 km ahead are loaded before they come into sight (`nearCells` in `app.js`).
+- **Streaming.** A cell is 3 by 3 pieces; from street level only the pieces in the view are drawn, from a cab roofs
+  above 7 m within 260 m (450 m for small cells), nothing beyond 2.1 km. A new cell comes in over a third of a second.
+  Riding or following, Vienna's cells 600 m and 1.2 km ahead are loaded before they come into sight (`nearCells` in `app.js`).
 
-Measured (`scripts/perf_check.mjs`, phone screen, look Realistisch, the tiles' houses, sun at 38 degrees; software
-rendering in the sandboxed test browser, so the times are not a phone's or a graphics card's):
+Measured (`scripts/perf_check.mjs`, phone screen, look Realistisch, the tiles' houses, software rendering in headless Chromium):
 
 | View | Draw calls | Triangles | Budget |
 | --- | --- | --- | --- |
-| Riding along, from above | 214 to 205 | 82,161 to 36,228 | 400, 400,000 |
-| The driver's view | 371 to 270 | 152,067 to 41,836 | 500, 600,000 |
+| Riding along, from above | 185 | 46,002 | 400, 400,000 |
+| The driver's view | 262 | 52,024 | 500, 600,000 |
 
 With Vienna's building model on (960 by 540, a tram on the Ring): the driver's view 410 calls and 2,553,168
 triangles before, 371 and 289,818 now; beside the tram 463 and 2,108,441 before, 449 and 253,848 now.

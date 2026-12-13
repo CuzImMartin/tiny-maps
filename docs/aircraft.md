@@ -1838,6 +1838,19 @@ The hangar page takes a free camera (`eye=x,y,z&tgt=x,y,z&fov=`, model metres) a
 (a look at the right wing's tip); `at=` and `atz=` move the side and front views. Measuring scripts and renders are in
 the session's scratch folder (`a380fix`), not in the repository.
 
+### Exterior & 3D Flight Deck Upgrade (2026-12-13)
+
+- **Exterior models (`site/aircraft-shapes.mjs`, `site/aircraft-lights.mjs`, `site/aircraft.mjs`):**
+  - Engines: brushed metallic intake lip, deeper dark duct, recessed fan face with swept blades and spinner cone, flat-bottom 737 inlet, real chevron exhaust cut-outs on 787 / 747-8 / 737 MAX, core cowl and heat-stained exhaust plug (nacelle ground clearances preserved within 1 mm).
+  - Wings & fuselage: per-family pointed flap-track canoes, smooth winglet curves (sharklet, blended, canted, A350, 737 MAX split-scimitar), raked tips on 777/787/747-8, overall spans corrected to within ~0.15 m of published values, APU exhaust in the tail cone, dorsal/ventral VHF blade antennas, satcom radome, red beacon lenses, low-wing belly fairings, and subtle E-Jet double-bubble cross-section.
+  - Landing gear & lights: round oleo struts with chrome pistons, torque links, multi-wheel bogie beams/axles, rounded tyres with alloy hubs; all navigation/landing/beacon/strobe light positions derived directly from model geometry (within 0.1 m) plus two tailplane logo floodlights; camera-aware paint sheen, metal leading edges, and warm cabin windows at night.
+  - Triangle counts: A320neo detail model 3,972 → 6,590; 747-400 detail model 10,340 → 15,350; far models and draw-call count (143 meshes) unchanged.
+- **3D Flight Decks (`site/cockpit3d.mjs`, `site/cockpit-decks.mjs`, `site/cockpit-paint.mjs`, `site/cockpit-panels.mjs`):**
+  - Lighting & architecture: soft-edged sunlight patches falling through window openings (compiled out at night and in phone mode), material-specific sheen (metal, gloss, leather, rubber, sheepskin), warm night glareshield wash and stronger backlighting, 24-bit depth buffer for the cached deck, chamfered window posts with weatherstrip seals, padded eyebrow, grab handles, stowed sun visors on rails, exterior wipers, standby magnetic compass, and Airbus red/white/red eye-reference alignment balls.
+  - Controls & pedestal: glareshield piping bead, recessed Master Warning/Caution guard, raised backlit FCU/MCP/EFIS caps with metal knob collars, Boeing A/T ARM/FD toggles and disengage bar, Airbus 100/1000 ring; contoured sidestick with pleated boot, takeover button, armrest, tiller, cup holder and pen tray; type-specific yokes (Boeing W, Embraer M, regional/turboprop ram's-horn, GA U) and 3D rudder pedals; raised MCDUs/FMCs with keypads, A350/A380 KCCU trackball/keyboard, striped Airbus pitch-trim wheels, Boeing 2/4-engine fuel cutoff levers, guarded stab-trim cutouts, parking brake, aft radio/audio/transponder/rudder-trim pedestal, bolstered sheepskin seats, rear door with spy hole, breaker panels, fire extinguisher, and O2 mask box.
+  - Collimated HUD: transparent combiner on B787, A350, A220 (both seats) and B737 MAX (captain) drawing live green flight symbology aligned to the true horizon (within 0.06–0.32°).
+  - Verification & counts: `test_cockpit_sight.mjs` 17/17 pass; `test_cockpit_gaps.mjs` 0 gaps across all 17 families (fixed pre-existing 1,101-px E-Jet window-corner gap); ~8,200–9,500 triangles per airliner deck (3,044 GA); 4 draw calls on HUD decks, 3 on non-HUD decks.
+
 ## Weak points
 
 - adsb.fi's terms ("personal, non-commercial") may not cover a public site; ask before going live.

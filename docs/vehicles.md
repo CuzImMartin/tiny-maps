@@ -833,3 +833,16 @@ cars 20 %; Dublin to Belfast the Enterprise; the commuter trains the 29000 70 %,
 From the national GTFS on data.public.lu (docs/trains-europe.md): CFL's RE, RB and IC drawn as CFL's KISS (the 2300,
 on the KISS meshes as the IC 37 in Germany); the 2200 (Alstom's Régio 2N) and the TER's Régio 2N from Metz are not
 modelled and drawn as the KISS too (estimate); the TGV from Paris as SNCF's Duplex (`pickFr`).
+
+# Exterior, Cab & Interior Detail Upgrade (2026-12-13)
+
+- **Exterior 3D transit vehicles & trains (`site/vehicles.mjs`, `site/trains.mjs`):**
+  - Detailed bogies with springs, dampers, steel rail wheels and U-Bahn third-rail shoes; road wheels with rounded tyres, dished hubs and bolt rings; sloped roof AC housings with fan grilles; ribbed articulation bellows that follow bends; dark recessed lamp housings with amber indicators; dual locomotive pantographs (raised rear, folded front) with contact strips, horns, ceramic insulators and copper roof busbar; buffers, hook and snowplough on European locos; couplers on Cityjet/Talent/Desiro; Flexity roof fairings and LED light clusters; E2 roof line/destination box, resistor cages and c5 drawbar.
+  - Sun-driven dusk/night lighting: warm interior cabin glow through passenger windows and doors, faint cab glow, white headlight pools and red taillights, and 3-white front / 2-red rear train lamps (with locomotive lamps facing its own consist darkened).
+  - Fixed push-pull cab-car-first ordering on `rlRJp`, `rlRJNGp`, `rlDDp`, `rlCJTp`, `rlIC2000p` and `rlVRICp`.
+  - Draw calls unchanged (151 city, 772 train); close-up triangles: Flexity 3,338 → 4,216, 12 m bus 728 → 1,148, Railjet 7,134 → 8,298 (`test_articulation.mjs` 20/20 pass; `perf_check.mjs` within budget).
+- **3D driver's cabs & passenger rooms (`site/cab-decks.mjs`, `site/cabs.mjs`):**
+  - Sculpted instrument hoods, recessed screen frames, notched joystick/lever gates, lit emergency stop crowns, illuminated switch banks and chrome bezels, wipers with yokes/blades, bolstered driver's seats, and warm night backlighting across every family.
+  - Family upgrades: Flexity round speed/drive-brake gauge, doors/CCTV screen and camera pods; ULF corner bars, second mirror and pedals; E2 brass-notched crank controller, brass-rimmed vintage speedometer and wooden rail; U-Bahn V signal lamp strip and overhead visor; U-Bahn X wide speed/line display, door keys and glass partition; Citaro air-pressure gauges, green/red lit door buttons, sun blind, inside mirror and ticket printer; Cityjet/Taurus/Railjet/Talent PZB lamp block with kN bar, EBuLa timetable screen, permitted-speed marker, GSM-R radio handset with coiled cord, dead-man's pedal and dual wipers.
+  - Passenger rooms: rounded two-place seats (Railjet anthracite with red headrests and wood-tone tables), grab poles, hanging strap loops, door screens, lit line strips, rubber door edges and warm night interior light (full detail within 9 m of the passenger eye).
+  - Triangle counts (draw calls unchanged): cabs 3,513–5,860 (Flexity 4,919, ULF 4,551, U-Bahn V 5,860, X 3,513, Citaro 5,273, Cityjet 4,679, Taurus/Railjet 4,502, Talent 4,589, E2 4,350); rooms 6,198–20,536 whole vehicle (≤ ~12k drawn in the active + ahead modules).
